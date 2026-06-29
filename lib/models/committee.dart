@@ -11,6 +11,9 @@ class Committee {
     required this.adminId,
     required this.tariffAmount,
     this.location,
+    this.state,
+    this.municipality,
+    this.locality,
     this.billingFrequency = BillingFrequency.monthly,
     this.bankAccount,
     this.emergencyContact,
@@ -28,6 +31,12 @@ class Committee {
   /// Cuota por periodo y por toma.
   final double tariffAmount;
   final String? location;
+
+  /// Ubicación estructurada (para descubrir/filtrar comités por localidad).
+  final String? state;
+  final String? municipality;
+  final String? locality;
+
   final BillingFrequency billingFrequency;
   final String? bankAccount;
   final String? emergencyContact;
@@ -46,6 +55,9 @@ class Committee {
     String? name,
     double? tariffAmount,
     String? location,
+    String? state,
+    String? municipality,
+    String? locality,
     BillingFrequency? billingFrequency,
     String? bankAccount,
     String? emergencyContact,
@@ -60,6 +72,9 @@ class Committee {
       adminId: adminId,
       tariffAmount: tariffAmount ?? this.tariffAmount,
       location: location ?? this.location,
+      state: state ?? this.state,
+      municipality: municipality ?? this.municipality,
+      locality: locality ?? this.locality,
       billingFrequency: billingFrequency ?? this.billingFrequency,
       bankAccount: bankAccount ?? this.bankAccount,
       emergencyContact: emergencyContact ?? this.emergencyContact,
@@ -77,6 +92,9 @@ class Committee {
         adminId: json['admin_id'] as String,
         tariffAmount: (json['tariff_per_month'] as num).toDouble(),
         location: json['location'] as String?,
+        state: json['state'] as String?,
+        municipality: json['municipality'] as String?,
+        locality: json['locality'] as String?,
         billingFrequency: BillingFrequency.fromValue(json['billing_frequency'] as String? ?? 'monthly'),
         bankAccount: json['bank_account'] as String?,
         emergencyContact: json['emergency_contact'] as String?,
@@ -93,6 +111,9 @@ class Committee {
         'admin_id': adminId,
         'tariff_per_month': tariffAmount,
         'location': location,
+        'state': state,
+        'municipality': municipality,
+        'locality': locality,
         'billing_frequency': billingFrequency.value,
         'bank_account': bankAccount,
         'emergency_contact': emergencyContact,

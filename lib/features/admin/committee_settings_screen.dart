@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/image_util.dart';
+import '../../core/mexico.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/phone_field.dart';
@@ -24,8 +25,11 @@ class CommitteeSettingsScreen extends ConsumerStatefulWidget {
 class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScreen> {
   final _name = TextEditingController();
   final _location = TextEditingController();
+  final _municipality = TextEditingController();
+  final _locality = TextEditingController();
   final _bank = TextEditingController();
   final _emergency = TextEditingController();
+  String? _state;
   String _emergencyDial = kDefaultDialCode;
   bool _loaded = false;
   bool _saving = false;
@@ -39,6 +43,8 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
   void dispose() {
     _name.dispose();
     _location.dispose();
+    _municipality.dispose();
+    _locality.dispose();
     _bank.dispose();
     _emergency.dispose();
     super.dispose();
@@ -59,6 +65,9 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
           committee.copyWith(
             name: _name.text.trim().isEmpty ? committee.name : _name.text.trim(),
             location: _location.text.trim(),
+            state: _state,
+            municipality: _municipality.text.trim(),
+            locality: _locality.text.trim(),
             bankAccount: _bank.text.trim(),
             emergencyContact: emergency,
           ),
@@ -78,6 +87,9 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
     if (committee != null && !_loaded) {
       _name.text = committee.name;
       _location.text = committee.location ?? '';
+      _state = committee.state;
+      _municipality.text = committee.municipality ?? '';
+      _locality.text = committee.locality ?? '';
       _bank.text = committee.bankAccount ?? '';
       _emergency.text = _localFrom(committee.emergencyContact);
       _loaded = true;
@@ -98,8 +110,23 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
                 _Label('Nombre del comité'),
                 TextField(controller: _name, decoration: const InputDecoration(hintText: 'Ej. Comité La Esperanza')),
                 const SizedBox(height: 16),
-                _Label('Ubicación'),
-                TextField(controller: _location, decoration: const InputDecoration(hintText: 'Colonia, municipio')),
+                _Label('Estado'),
+                DropdownButtonFormField<String>(
+                  initialValue: _state,
+                  isExpanded: true,
+                  decoration: const InputDecoration(hintText: 'Elige tu estado'),
+                  items: [for (final s in mexicanStates) DropdownMenuItem(value: s, child: Text(s))],
+                  onChanged: (v) => setState(() => _state = v),
+                ),
+                const SizedBox(height: 16),
+                _Label('Municipio'),
+                TextField(controller: _municipality, decoration: const InputDecoration(hintText: 'Ej. Toluca')),
+                const SizedBox(height: 16),
+                _Label('Localidad / Colonia'),
+                TextField(controller: _locality, decoration: const InputDecoration(hintText: 'Ej. La Esperanza')),
+                const SizedBox(height: 16),
+                _Label('Referencia adicional (opcional)'),
+                TextField(controller: _location, decoration: const InputDecoration(hintText: 'Calle, manzana, etc.')),
                 const SizedBox(height: 16),
                 _Label('Cuenta para transferencias (informativa)'),
                 TextField(controller: _bank, decoration: const InputDecoration(hintText: 'CLABE o número de cuenta')),

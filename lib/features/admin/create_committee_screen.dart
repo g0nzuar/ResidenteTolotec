@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_info.dart';
 import '../../core/ids.dart';
+import '../../core/mexico.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/committee.dart';
 import '../../models/enums.dart';
@@ -25,7 +26,10 @@ class CreateCommitteeScreen extends ConsumerStatefulWidget {
 class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   final _name = TextEditingController();
   final _location = TextEditingController();
+  final _municipality = TextEditingController();
+  final _locality = TextEditingController();
   final _tariff = TextEditingController(text: '150');
+  String? _state;
   BillingFrequency _frequency = BillingFrequency.monthly;
   bool _saving = false;
 
@@ -33,6 +37,8 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   void dispose() {
     _name.dispose();
     _location.dispose();
+    _municipality.dispose();
+    _locality.dispose();
     _tariff.dispose();
     super.dispose();
   }
@@ -54,6 +60,9 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
       adminId: user.id,
       tariffAmount: tariff,
       location: _location.text.trim().isEmpty ? null : _location.text.trim(),
+      state: _state,
+      municipality: _municipality.text.trim().isEmpty ? null : _municipality.text.trim(),
+      locality: _locality.text.trim().isEmpty ? null : _locality.text.trim(),
       billingFrequency: _frequency,
       createdAt: DateTime.now(),
     );
@@ -99,8 +108,23 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           const _Label('Nombre del comité'),
           TextField(controller: _name, decoration: const InputDecoration(hintText: 'Ej. Comité La Esperanza')),
           const SizedBox(height: 16),
-          const _Label('Ubicación (opcional)'),
-          TextField(controller: _location, decoration: const InputDecoration(hintText: 'Colonia, municipio')),
+          const _Label('Estado'),
+          DropdownButtonFormField<String>(
+            initialValue: _state,
+            isExpanded: true,
+            decoration: const InputDecoration(hintText: 'Elige tu estado'),
+            items: [for (final s in mexicanStates) DropdownMenuItem(value: s, child: Text(s))],
+            onChanged: (v) => setState(() => _state = v),
+          ),
+          const SizedBox(height: 16),
+          const _Label('Municipio'),
+          TextField(controller: _municipality, decoration: const InputDecoration(hintText: 'Ej. Toluca')),
+          const SizedBox(height: 16),
+          const _Label('Localidad / Colonia'),
+          TextField(controller: _locality, decoration: const InputDecoration(hintText: 'Ej. La Esperanza')),
+          const SizedBox(height: 16),
+          const _Label('Referencia adicional (opcional)'),
+          TextField(controller: _location, decoration: const InputDecoration(hintText: 'Calle, manzana, etc.')),
           const SizedBox(height: 16),
           const _Label('Cuota por periodo'),
           TextField(

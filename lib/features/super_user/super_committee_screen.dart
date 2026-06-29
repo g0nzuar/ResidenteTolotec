@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/mexico.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/verification.dart';
 import '../../models/committee.dart';
@@ -19,14 +20,19 @@ class SuperCommitteeScreen extends ConsumerStatefulWidget {
 class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
   late final TextEditingController _name = TextEditingController(text: widget.committee.name);
   late final TextEditingController _location = TextEditingController(text: widget.committee.location ?? '');
+  late final TextEditingController _municipality = TextEditingController(text: widget.committee.municipality ?? '');
+  late final TextEditingController _locality = TextEditingController(text: widget.committee.locality ?? '');
   late final TextEditingController _tariff =
       TextEditingController(text: widget.committee.tariffAmount.toStringAsFixed(0));
+  late String? _state = widget.committee.state;
   bool _saving = false;
 
   @override
   void dispose() {
     _name.dispose();
     _location.dispose();
+    _municipality.dispose();
+    _locality.dispose();
     _tariff.dispose();
     super.dispose();
   }
@@ -42,6 +48,9 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
       final updated = widget.committee.copyWith(
         name: name,
         location: _location.text.trim(),
+        state: _state,
+        municipality: _municipality.text.trim(),
+        locality: _locality.text.trim(),
         tariffAmount: double.tryParse(_tariff.text.trim()) ?? widget.committee.tariffAmount,
       );
       await ref.read(committeeRepositoryProvider).update(updated);
@@ -92,9 +101,27 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
             decoration: const InputDecoration(labelText: 'Nombre del comité', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            initialValue: _state,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Estado', border: OutlineInputBorder()),
+            items: [for (final s in mexicanStates) DropdownMenuItem(value: s, child: Text(s))],
+            onChanged: (v) => setState(() => _state = v),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _municipality,
+            decoration: const InputDecoration(labelText: 'Municipio', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _locality,
+            decoration: const InputDecoration(labelText: 'Localidad / Colonia', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _location,
-            decoration: const InputDecoration(labelText: 'Ubicación', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Referencia adicional', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
           TextField(
