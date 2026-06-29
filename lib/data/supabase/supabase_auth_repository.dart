@@ -291,10 +291,22 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> acceptAllLegal({required String userId}) async {
+    // El RLS exige user_id = auth.uid(). Si el token de la sesión expiró, el
+    // insert devolvía 401; refrescamos la sesión y usamos el usuario real del
+    // cliente para que el user_id siempre coincida con auth.uid().
+    if (_client.auth.currentSession?.isExpired ?? false) {
+      try {
+        await _client.auth.refreshSession();
+      } catch (_) {/* se valida abajo */}
+    }
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) {
+      throw StateError('Tu sesión no está activa. Vuelve a iniciar sesión para continuar.');
+    }
     final docs = await legalDocuments();
     if (docs.isEmpty) return;
     final rows = [
-      for (final d in docs) {'user_id': userId, 'doc_type': d.docType, 'version': d.version},
+      for (final d in docs) {'user_id': uid, 'doc_type': d.docType, 'version': d.version},
     ];
     await _client.from('legal_acceptances').insert(rows);
   }

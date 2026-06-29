@@ -69,10 +69,12 @@ class _LegalAcceptanceScreenState extends ConsumerState<LegalAcceptanceScreen> {
     try {
       await ref.read(authRepositoryProvider).acceptAllLegal(userId: user.id);
       ref.invalidate(legalAcceptedProvider);
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar. Cierra sesión y vuelve a entrar e inténtalo otra vez.')),
+      );
     }
   }
 
