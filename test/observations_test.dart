@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:aguaadmin/core/format.dart';
 import 'package:aguaadmin/core/validators.dart';
 import 'package:aguaadmin/core/widgets/phone_field.dart';
 import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
@@ -91,6 +92,39 @@ void main() {
             email: 'a@b.com', code: '123', newPassword: 'nueva123'),
         throwsA(isA<StateError>()),
       );
+    });
+  });
+
+  group('Formato de fecha/hora en español', () {
+    test('formatDate y formatDateTime usan meses en español y 12 horas', () {
+      // DateTime local: toLocal() es identidad, así que es estable en CI.
+      final d = DateTime(2026, 6, 28, 15, 45);
+      expect(formatDate(d), '28 jun 2026');
+      expect(formatDateTime(d), '28 jun 2026, 3:45 p.m.');
+      expect(formatDateTime(DateTime(2026, 1, 5, 0, 5)), '5 ene 2026, 12:05 a.m.');
+      expect(formatDate(null), '—');
+    });
+  });
+
+  group('Administración de cuentas (super usuario, mock)', () {
+    test('listAllUsers devuelve las cuentas sembradas', () async {
+      final repo = InMemoryAuthRepository();
+      final users = await repo.listAllUsers();
+      expect(users.length, greaterThanOrEqualTo(4));
+    });
+
+    test('adminUpdateUser cambia el rol y los datos básicos', () async {
+      final repo = InMemoryAuthRepository();
+      final updated = await repo.adminUpdateUser(
+        userId: 'u-vecino',
+        name: 'María L. Actualizada',
+        role: UserRole.vocal,
+      );
+      expect(updated.roleDefault, UserRole.vocal);
+      expect(updated.name, 'María L. Actualizada');
+      // Persistió en el store compartido.
+      final again = (await repo.listAllUsers()).firstWhere((u) => u.id == 'u-vecino');
+      expect(again.roleDefault, UserRole.vocal);
     });
   });
 

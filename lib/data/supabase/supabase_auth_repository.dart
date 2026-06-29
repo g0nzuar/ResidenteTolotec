@@ -152,4 +152,31 @@ class SupabaseAuthRepository implements AuthRepository {
     );
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
+
+  @override
+  Future<List<AppUser>> listAllUsers() async {
+    // El RLS (users_select_self con is_super_user()) deja ver todas las cuentas
+    // solo al super usuario.
+    final rows = await _client.from('users').select().order('name');
+    return (rows as List).map((r) => AppUser.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<AppUser> adminUpdateUser({
+    required String userId,
+    String? name,
+    String? email,
+    String? phone,
+    UserRole? role,
+  }) async {
+    final patch = <String, dynamic>{
+      'name': ?name,
+      'email': ?email,
+      'phone': ?phone,
+      'role_default': ?role?.value,
+    };
+    // El RLS (users_super_all) exige que quien llama sea super usuario.
+    final row = await _client.from('users').update(patch).eq('user_id', userId).select().single();
+    return AppUser.fromJson(row);
+  }
 }

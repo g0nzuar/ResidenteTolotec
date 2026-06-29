@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/share_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -78,8 +79,20 @@ class _AnomalyTile extends StatelessWidget {
           child: Icon(pending ? Icons.report_problem : Icons.check_circle,
               color: pending ? Colors.red.shade600 : Colors.green.shade600),
         ),
+        isThreeLine: a.createdAt != null,
         title: Text(a.failureType, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${a.reporterName} · ${a.address}'),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${a.reporterName} · ${a.address}'),
+            if (a.createdAt != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text('Reportada el ${formatDateTime(a.createdAt)}',
+                    style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
+              ),
+          ],
+        ),
         trailing: pending
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -124,6 +137,10 @@ class AnomalyDetailScreen extends ConsumerWidget {
                     _row(Icons.phone_outlined, anomaly.reporterPhone!),
                   if (anomaly.details != null && anomaly.details!.isNotEmpty)
                     _row(Icons.notes_outlined, anomaly.details!),
+                  if (anomaly.createdAt != null)
+                    _row(Icons.schedule, 'Reportada el ${formatDateTime(anomaly.createdAt)}'),
+                  if (anomaly.isAttended && anomaly.attendedAt != null)
+                    _row(Icons.event_available, 'Atendida el ${formatDateTime(anomaly.attendedAt)}'),
                   const SizedBox(height: 8),
                   Row(
                     children: [

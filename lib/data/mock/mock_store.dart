@@ -50,6 +50,34 @@ class MockStore {
     );
     users.add(demoAdmin);
 
+    // Otras cuentas de ejemplo para la administración de perfiles del super usuario.
+    users.addAll(const [
+      AppUser(
+        id: 'u-vocal',
+        phone: '5500000001',
+        name: 'Lucía Vocal',
+        email: 'lucia@example.com',
+        roleDefault: UserRole.vocal,
+        activeCommitteeId: 'c-1',
+      ),
+      AppUser(
+        id: 'u-vecino',
+        phone: '5500000002',
+        name: 'María López',
+        email: 'maria@example.com',
+        roleDefault: UserRole.member,
+        activeCommitteeId: 'c-1',
+      ),
+      AppUser(
+        id: 'u-super',
+        phone: '5500000099',
+        name: 'José Administrador',
+        email: 'jose@example.com',
+        roleDefault: UserRole.admin,
+        isSuperUser: true,
+      ),
+    ]);
+
     committees.add(const Committee(
       id: 'c-1',
       name: 'Comité de Agua La Esperanza',

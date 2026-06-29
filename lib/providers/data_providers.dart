@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/announcement.dart';
 import '../models/anomaly_report.dart';
 import '../models/app_notification.dart';
+import '../models/app_user.dart';
 import '../models/committee.dart';
 import '../models/expense.dart';
 import '../models/member.dart';
@@ -88,6 +89,11 @@ final allCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) 
 /// Todos los pagos (auditoría global del super usuario).
 final allPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
   return ref.watch(paymentRepositoryProvider).all();
+});
+
+/// Todas las cuentas (administración de perfiles del super usuario).
+final allUsersProvider = FutureProvider.autoDispose<List<AppUser>>((ref) async {
+  return ref.watch(authRepositoryProvider).listAllUsers();
 });
 
 /// Notificaciones del usuario en sesión (incluye acuses recibidos por el admin).

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format.dart';
 import '../../models/enums.dart';
 import '../../models/member.dart';
 import '../../models/payment.dart';
+import '../../models/receipt.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/payment_actions.dart';
 import '../../providers/repository_providers.dart';
@@ -29,6 +31,11 @@ class MemberDetailScreen extends ConsumerWidget {
     }
 
     final paymentsAsync = ref.watch(memberPaymentsProvider(memberId));
+    // Recibos del vecino, indexados por pago, para mostrar el acuse del vecino.
+    final receiptsByPayment = <String, Receipt>{
+      for (final r in ref.watch(memberReceiptsProvider(memberId)).valueOrNull ?? const <Receipt>[])
+        r.paymentId: r,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -99,27 +106,60 @@ class MemberDetailScreen extends ConsumerWidget {
               return Column(
                 children: [
                   for (final p in payments)
-                    Card(
-                      child: ListTile(
-                        leading: Icon(
-                          p.isCancelled ? Icons.cancel : Icons.check_circle,
-                          color: p.isCancelled ? Colors.grey : Colors.green,
-                        ),
-                        title: Text('\$${p.amount.toStringAsFixed(0)} · ${p.monthCovered}'),
-                        subtitle: Text(
-                          '${p.method.label}'
-                          '${p.isPendingSync ? ' · pendiente de sincronizar' : ''}'
-                          '${p.isCancelled ? ' · ANULADO${p.cancellationReason != null ? ': ${p.cancellationReason}' : ''}' : ''}',
-                        ),
-                        trailing: p.isCancelled
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.more_vert),
-                                tooltip: 'Opciones del pago',
-                                onPressed: () => _showPaymentOptions(context, ref, p, member),
+                    Builder(builder: (context) {
+                      final receipt = receiptsByPayment[p.id];
+                      final acked = !p.isCancelled && (receipt?.isAcknowledged ?? false);
+                      return Card(
+                        child: ListTile(
+                          isThreeLine: acked,
+                          leading: Icon(
+                            p.isCancelled ? Icons.cancel : Icons.check_circle,
+                            color: p.isCancelled ? Colors.grey : Colors.green,
+                          ),
+                          title: Text('\$${p.amount.toStringAsFixed(0)} · ${p.monthCovered}'),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${p.method.label}'
+                                '${p.isPendingSync ? ' · pendiente de sincronizar' : ''}'
+                                '${p.isCancelled ? ' · ANULADO${p.cancellationReason != null ? ': ${p.cancellationReason}' : ''}' : ''}',
                               ),
-                      ),
-                    ),
+                              // Insignia de acuse: SOLO cuando el vecino confirmó la
+                              // recepción del recibo. Si no, no se muestra nada.
+                              if (acked)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(Icons.done_all, size: 16, color: Colors.green.shade700),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          'Acuse del vecino · ${formatDateTime(receipt!.acknowledgedAt)}',
+                                          style: TextStyle(
+                                            color: Colors.green.shade700,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          trailing: p.isCancelled
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.more_vert),
+                                  tooltip: 'Opciones del pago',
+                                  onPressed: () => _showPaymentOptions(context, ref, p, member),
+                                ),
+                        ),
+                      );
+                    }),
                 ],
               );
             },

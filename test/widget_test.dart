@@ -44,6 +44,11 @@ class _NoSessionAuthRepository implements AuthRepository {
   Future<void> sendPasswordResetCode({required String email}) async {}
   @override
   Future<void> resetPasswordWithCode({required String email, required String code, required String newPassword}) async {}
+  @override
+  Future<List<AppUser>> listAllUsers() async => const [];
+  @override
+  Future<AppUser> adminUpdateUser({required String userId, String? name, String? email, String? phone, UserRole? role}) =>
+      throw UnimplementedError();
 }
 
 /// LocalAuthService falso: sin plugin nativo (no hay PIN) para que el splash no

@@ -35,6 +35,7 @@ class AppUser {
   bool get hasProfilePhoto => photoUrl != null && photoUrl!.isNotEmpty;
 
   AppUser copyWith({
+    String? phone,
     String? name,
     String? email,
     String? photoUrl,
@@ -43,7 +44,7 @@ class AppUser {
   }) {
     return AppUser(
       id: id,
-      phone: phone,
+      phone: phone ?? this.phone,
       name: name ?? this.name,
       email: email ?? this.email,
       photoUrl: photoUrl ?? this.photoUrl,

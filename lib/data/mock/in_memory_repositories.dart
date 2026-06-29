@@ -98,6 +98,30 @@ class InMemoryAuthRepository implements AuthRepository {
       throw StateError('Código inválido');
     }
   }
+
+  @override
+  Future<List<AppUser>> listAllUsers() async =>
+      List<AppUser>.from(_store.users)..sort((a, b) => a.name.compareTo(b.name));
+
+  @override
+  Future<AppUser> adminUpdateUser({
+    required String userId,
+    String? name,
+    String? email,
+    String? phone,
+    UserRole? role,
+  }) async {
+    final i = _store.users.indexWhere((u) => u.id == userId);
+    if (i == -1) throw StateError('Cuenta no encontrada');
+    final updated = _store.users[i].copyWith(
+      name: name,
+      email: email,
+      phone: phone,
+      roleDefault: role,
+    );
+    _store.users[i] = updated;
+    return updated;
+  }
 }
 
 class InMemoryCommitteeRepository implements CommitteeRepository {

@@ -112,6 +112,21 @@ abstract interface class AuthRepository {
     required String code,
     required String newPassword,
   });
+
+  /// Todas las cuentas de la app (solo super usuario; el RLS lo exige).
+  /// Para la pantalla de administración de perfiles.
+  Future<List<AppUser>> listAllUsers();
+
+  /// El super usuario edita el perfil de OTRA cuenta: su rol y datos básicos
+  /// (nombre, correo, teléfono). Nunca otorga ni quita el rol de Super usuario.
+  /// El RLS (`users_super_all`) exige que quien llama sea super usuario.
+  Future<AppUser> adminUpdateUser({
+    required String userId,
+    String? name,
+    String? email,
+    String? phone,
+    UserRole? role,
+  });
 }
 
 abstract interface class CommitteeRepository {

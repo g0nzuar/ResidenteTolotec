@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/member.dart';
 import '../../models/receipt.dart';
@@ -115,12 +116,27 @@ class _MemberHome extends ConsumerWidget {
                               Card(
                                 margin: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
+                                  isThreeLine: true,
                                   leading: Icon(
                                     a.isAttended ? Icons.check_circle : Icons.hourglass_top,
                                     color: a.isAttended ? Colors.green.shade600 : Colors.orange.shade700,
                                   ),
                                   title: Text(a.failureType),
-                                  subtitle: Text(a.address),
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(a.address),
+                                      if (a.createdAt != null)
+                                        Text('Reportada el ${formatDateTime(a.createdAt)}',
+                                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                                      if (a.isAttended && a.attendedAt != null)
+                                        Text('Atendida el ${formatDateTime(a.attendedAt)}',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.green.shade700,
+                                                fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
                                   trailing: Text(
                                     a.isAttended ? 'Atendida' : 'Pendiente',
                                     style: TextStyle(
@@ -144,9 +160,21 @@ class _MemberHome extends ConsumerWidget {
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
+                  isThreeLine: a.createdAt != null,
                   leading: const Icon(Icons.campaign_outlined),
                   title: Text(a.title),
-                  subtitle: Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      if (a.createdAt != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('Publicado el ${formatDateTime(a.createdAt)}',
+                              style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                        ),
+                    ],
+                  ),
                 ),
               ),
         ],
@@ -280,14 +308,22 @@ class MemberReceiptScreen extends ConsumerWidget {
                     const SizedBox(height: 4),
                   ],
                   Text('Vecino: ${member.name}'),
-                  if (receipt.sentAt != null) Text('Enviado: ${receipt.sentAt}'),
+                  const SizedBox(height: 4),
+                  Text('Recibido el ${formatDateTime(receipt.sentAt ?? receipt.generatedAt)}',
+                      style: TextStyle(color: Colors.grey[700])),
                   const SizedBox(height: 12),
                   if (receipt.isAcknowledged)
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.check_circle, color: Colors.green.shade700),
                         const SizedBox(width: 8),
-                        const Text('Acuse recibido enviado al tesorero'),
+                        Expanded(
+                          child: Text(
+                            'Diste tu acuse el ${formatDateTime(receipt.acknowledgedAt)}',
+                            style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       ],
                     ),
                 ],

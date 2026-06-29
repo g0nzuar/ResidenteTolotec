@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format.dart';
 import '../../core/ids.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -159,6 +160,17 @@ class _AnnouncementCard extends ConsumerWidget {
                     Text(a.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(a.content),
+                    if (a.createdAt != null) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule, size: 14, color: Colors.grey[600]),
+                          const SizedBox(width: 4),
+                          Text('Publicado el ${formatDateTime(a.createdAt)}',
+                              style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -293,7 +305,9 @@ class AnnouncementReadsScreen extends ConsumerWidget {
                         color: r.isRead ? Colors.green.shade600 : Colors.grey,
                       ),
                       title: Text(r.name),
-                      subtitle: Text(r.isRead ? 'Visto' : 'Sin ver'),
+                      subtitle: Text(r.isRead
+                          ? (r.readAt != null ? 'Visto el ${formatDateTime(r.readAt)}' : 'Visto')
+                          : 'Sin ver'),
                     );
                   },
                 ),
