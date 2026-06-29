@@ -6,6 +6,7 @@ import '../../providers/realtime_providers.dart';
 import '../../providers/session_providers.dart';
 import '../admin/anomalies_screen.dart';
 import '../admin/announcements_screen.dart';
+import '../admin/join_requests_screen.dart';
 import '../admin/members_screen.dart';
 import '../admin/notifications_screen.dart';
 import '../auth/ine_upload_screen.dart';
@@ -67,6 +68,7 @@ class _VocalHome extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Inicio'),
         actions: [
+          const JoinRequestsBadgeButton(),
           const AnomaliesBadgeButton(),
           IconButton(
             tooltip: 'Notificaciones',

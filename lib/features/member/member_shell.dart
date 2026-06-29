@@ -13,6 +13,7 @@ import '../../providers/session_providers.dart';
 import '../admin/announcements_screen.dart';
 import '../admin/notifications_screen.dart';
 import '../common/role_profile_screen.dart';
+import 'committee_discovery_screen.dart';
 import 'committee_profile_screen.dart';
 import 'report_anomaly_screen.dart';
 
@@ -129,8 +130,42 @@ class _MemberHome extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
           ],
+          // Cambiar de comité (un vecino puede tener propiedades en varios).
+          Builder(builder: (context) {
+            final mine = ref.watch(myMemberCommitteesProvider).valueOrNull ?? const [];
+            if (mine.length < 2) return const SizedBox.shrink();
+            final activeId = ref.watch(activeCommitteeIdProvider);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: DropdownButtonFormField<String>(
+                initialValue: mine.any((c) => c.id == activeId) ? activeId : null,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Comité activo',
+                  prefixIcon: Icon(Icons.swap_horiz),
+                  border: OutlineInputBorder(),
+                ),
+                items: [for (final c in mine) DropdownMenuItem(value: c.id, child: Text(c.name))],
+                onChanged: (v) async {
+                  if (v == null) return;
+                  await ref.read(sessionProvider.notifier).setActiveCommittee(v);
+                  ref.invalidate(membersProvider);
+                  ref.invalidate(activeCommitteeProvider);
+                  ref.invalidate(announcementsProvider);
+                },
+              ),
+            );
+          }),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CommitteeDiscoveryScreen()),
+            ),
+            icon: const Icon(Icons.travel_explore_outlined, color: AppTheme.primary),
+            label: const Text('Buscar y seguir comités'),
+          ),
+          const SizedBox(height: 12),
           if (member != null)
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(

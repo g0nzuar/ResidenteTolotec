@@ -10,6 +10,7 @@ import '../auth/ine_upload_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'anomalies_screen.dart';
 import 'create_committee_screen.dart';
+import 'join_requests_screen.dart';
 import 'members_screen.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
@@ -60,6 +61,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           ],
         ),
         actions: [
+          const JoinRequestsBadgeButton(),
           const AnomaliesBadgeButton(),
           _NotificationsButton(),
           IconButton(

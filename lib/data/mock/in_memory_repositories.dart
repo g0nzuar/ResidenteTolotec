@@ -12,6 +12,7 @@ import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
 import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
+import '../../models/join_request.dart';
 import '../../models/enums.dart';
 import '../repositories/repositories.dart';
 import 'mock_store.dart';
@@ -205,6 +206,42 @@ class InMemoryAuthRepository implements AuthRepository {
   @override
   Future<bool> hasAcceptedLegal(String userId) async =>
       _store.legalAcceptedUserIds.contains(userId);
+
+  @override
+  Future<List<DiscoverableCommittee>> discoverCommittees({String? state, String? search}) async {
+    final s = (search ?? '').toLowerCase();
+    return _store.committees
+        .where((c) =>
+            (state == null || state.isEmpty || c.state == state) &&
+            (s.isEmpty ||
+                c.name.toLowerCase().contains(s) ||
+                (c.municipality ?? '').toLowerCase().contains(s) ||
+                (c.locality ?? '').toLowerCase().contains(s)))
+        .map((c) => DiscoverableCommittee(
+              id: c.id,
+              name: c.name,
+              state: c.state,
+              municipality: c.municipality,
+              locality: c.locality,
+              isVerified: c.isVerified,
+              memberStatus: c.id == _store.demoAdmin.activeCommitteeId ? 'member' : 'none',
+            ))
+        .toList();
+  }
+
+  @override
+  Future<void> requestToJoin({required String committeeId, String? name}) async {}
+
+  @override
+  Future<List<Committee>> myMemberCommittees() async => _store.committees
+      .where((c) => c.adminId == _store.demoAdmin.id || c.id == _store.demoAdmin.activeCommitteeId)
+      .toList();
+
+  @override
+  Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async => const [];
+
+  @override
+  Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId}) async {}
 
   @override
   Future<List<StaffProfile>> committeeStaff(String committeeId) async {

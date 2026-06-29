@@ -7,6 +7,7 @@ import '../models/app_user.dart';
 import '../models/committee.dart';
 import '../models/enums.dart';
 import '../models/expense.dart';
+import '../models/join_request.dart';
 import '../models/legal_document.dart';
 import '../models/member.dart';
 import '../models/payment.dart';
@@ -138,6 +139,31 @@ final committeeStaffProvider = FutureProvider.autoDispose<List<StaffProfile>>((r
   final committeeId = ref.watch(activeCommitteeIdProvider);
   if (committeeId == null) return const [];
   return ref.watch(authRepositoryProvider).committeeStaff(committeeId);
+});
+
+/// Descubrir comités (vecino) filtrando por estado/búsqueda.
+final discoverCommitteesProvider = FutureProvider.autoDispose
+    .family<List<DiscoverableCommittee>, ({String? state, String? search})>((ref, args) async {
+  return ref.watch(authRepositoryProvider).discoverCommittees(state: args.state, search: args.search);
+});
+
+/// Comités a los que el vecino en sesión ya pertenece (para cambiar de comité).
+final myMemberCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) async {
+  final user = ref.watch(sessionProvider);
+  if (user == null) return const [];
+  return ref.watch(authRepositoryProvider).myMemberCommittees();
+});
+
+/// Solicitudes de ingreso pendientes del comité activo (vista del staff).
+final pendingJoinRequestsProvider = FutureProvider.autoDispose<List<JoinRequest>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(authRepositoryProvider).pendingJoinRequests(committeeId);
+});
+
+/// Conteo de solicitudes pendientes (badge del staff).
+final pendingJoinRequestsCountProvider = Provider.autoDispose<int>((ref) {
+  return ref.watch(pendingJoinRequestsProvider).maybeWhen(data: (l) => l.length, orElse: () => 0);
 });
 
 /// Notificaciones del usuario en sesión (incluye acuses recibidos por el admin).

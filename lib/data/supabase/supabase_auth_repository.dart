@@ -3,8 +3,10 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/app_user.dart';
+import '../../models/committee.dart';
 import '../../models/enums.dart';
 import '../../models/legal_document.dart';
+import '../../models/join_request.dart';
 import '../../models/staff_profile.dart';
 import '../repositories/repositories.dart';
 
@@ -307,5 +309,64 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<List<StaffProfile>> committeeStaff(String committeeId) async {
     final rows = await _client.rpc('committee_staff', params: {'cid': committeeId});
     return (rows as List).map((r) => StaffProfile.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<List<DiscoverableCommittee>> discoverCommittees({String? state, String? search}) async {
+    final rows = await _client.rpc('discover_committees', params: {
+      'p_state': (state == null || state.isEmpty) ? null : state,
+      'p_search': (search == null || search.isEmpty) ? null : search,
+    });
+    return (rows as List).map((r) => DiscoverableCommittee.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<void> requestToJoin({required String committeeId, String? name}) async {
+    final uid = _client.auth.currentUser?.id;
+    await _client.from('committee_join_requests').upsert({
+      'committee_id': committeeId,
+      'user_id': uid,
+      'requester_name': name,
+      'status': 'pending',
+    }, onConflict: 'committee_id,user_id');
+  }
+
+  @override
+  Future<List<Committee>> myMemberCommittees() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return const [];
+    final rows = await _client
+        .from('committee_members')
+        .select('committees(*)')
+        .eq('user_id', uid);
+    return (rows as List)
+        .map((r) => (r as Map<String, dynamic>)['committees'])
+        .whereType<Map<String, dynamic>>()
+        .map(Committee.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async {
+    final rows = await _client
+        .from('committee_join_requests')
+        .select()
+        .eq('committee_id', committeeId)
+        .eq('status', 'pending')
+        .order('created_at');
+    return (rows as List).map((r) => JoinRequest.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<void> decideJoinRequest({
+    required String requestId,
+    required bool approved,
+    required String byUserId,
+  }) async {
+    await _client.from('committee_join_requests').update({
+      'status': approved ? 'approved' : 'rejected',
+      'decided_at': DateTime.now().toUtc().toIso8601String(),
+      'decided_by': byUserId,
+    }).eq('request_id', requestId);
   }
 }

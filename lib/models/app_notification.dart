@@ -14,7 +14,10 @@ enum NotificationType {
   ineApproved('ine_approved'),
   ineRejected('ine_rejected'),
   committeePending('committee_pending'),
-  committeeVerified('committee_verified');
+  committeeVerified('committee_verified'),
+  joinRequested('join_requested'),
+  joinApproved('join_approved'),
+  joinRejected('join_rejected');
 
   const NotificationType(this.value);
   final String value;

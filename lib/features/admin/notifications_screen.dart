@@ -74,5 +74,8 @@ class _NotificationTile extends ConsumerWidget {
         NotificationType.ineRejected => Icons.gpp_bad_outlined,
         NotificationType.committeePending => Icons.pending_actions_outlined,
         NotificationType.committeeVerified => Icons.verified_user_outlined,
+        NotificationType.joinRequested => Icons.person_add_alt_outlined,
+        NotificationType.joinApproved => Icons.how_to_reg_outlined,
+        NotificationType.joinRejected => Icons.person_off_outlined,
       };
 }

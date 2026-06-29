@@ -22,6 +22,7 @@ import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
 import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
+import '../../models/join_request.dart';
 import '../../models/enums.dart';
 
 /// Resultado de crear la cuenta de app de un vecino (Edge Function `invite-member`).
@@ -183,6 +184,23 @@ abstract interface class AuthRepository {
   /// Datos públicos del staff (tesorero/vocal) de un comité, para que un vecino
   /// del mismo comité los vea (con badge de INE verificada).
   Future<List<StaffProfile>> committeeStaff(String committeeId);
+
+  // ---- Seguir comités (vecino) ----
+
+  /// Comités que un vecino puede descubrir y seguir, filtrables por estado/búsqueda.
+  Future<List<DiscoverableCommittee>> discoverCommittees({String? state, String? search});
+
+  /// El vecino solicita unirse a un comité (la aprueba el staff).
+  Future<void> requestToJoin({required String committeeId, String? name});
+
+  /// Comités a los que el vecino YA pertenece (para cambiar de comité activo).
+  Future<List<Committee>> myMemberCommittees();
+
+  /// Solicitudes pendientes de un comité (vista del staff).
+  Future<List<JoinRequest>> pendingJoinRequests(String committeeId);
+
+  /// El staff aprueba o rechaza una solicitud (al aprobar, el trigger agrega al padrón).
+  Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId});
 }
 
 abstract interface class CommitteeRepository {
