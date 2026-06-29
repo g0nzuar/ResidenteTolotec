@@ -9,6 +9,8 @@ import 'package:aguaadmin/core/security/local_auth_service.dart';
 import 'package:aguaadmin/models/app_user.dart';
 import 'package:aguaadmin/data/repositories/repositories.dart';
 import 'package:aguaadmin/models/enums.dart';
+import 'package:aguaadmin/models/legal_document.dart';
+import 'package:aguaadmin/models/staff_profile.dart';
 import 'package:aguaadmin/providers/lock_providers.dart';
 import 'package:aguaadmin/providers/repository_providers.dart';
 
@@ -49,6 +51,30 @@ class _NoSessionAuthRepository implements AuthRepository {
   @override
   Future<AppUser> adminUpdateUser({required String userId, String? name, String? email, String? phone, UserRole? role}) =>
       throw UnimplementedError();
+  @override
+  Future<String> uploadIne({required String userId, required String side, required Uint8List bytes, required String fileExt}) =>
+      throw UnimplementedError();
+  @override
+  Future<AppUser> submitIneForReview({required String userId, required String frontPath, required String backPath}) =>
+      throw UnimplementedError();
+  @override
+  Future<String> ineSignedUrl(String path) => throw UnimplementedError();
+  @override
+  Future<AppUser> reviewIne({required String userId, required bool approved, String? reason}) =>
+      throw UnimplementedError();
+  @override
+  Future<void> setCommitteeVerified({required String committeeId, required bool verified}) async {}
+  @override
+  Future<List<LegalDocument>> legalDocuments() async => const [];
+  @override
+  Future<LegalDocument> updateLegalDocument({required String docType, required String title, required String content}) =>
+      throw UnimplementedError();
+  @override
+  Future<void> acceptAllLegal({required String userId}) async {}
+  @override
+  Future<bool> hasAcceptedLegal(String userId) async => true;
+  @override
+  Future<List<StaffProfile>> committeeStaff(String committeeId) async => const [];
 }
 
 /// LocalAuthService falso: sin plugin nativo (no hay PIN) para que el splash no

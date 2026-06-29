@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/verification.dart';
 import '../../models/app_user.dart';
+import '../../models/committee.dart';
 import '../../models/enums.dart';
+import '../../models/legal_document.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../common/role_profile_screen.dart';
@@ -67,6 +70,129 @@ class _GlobalDashboard extends ConsumerWidget {
           _StatCard(label: 'Comités registrados', value: '${committees.length}', icon: Icons.groups),
           _StatCard(label: 'Pagos registrados', value: '${payments.length}', icon: Icons.payments),
           _StatCard(label: 'Total recaudado', value: '\$${recaudado.toStringAsFixed(0)}', icon: Icons.account_balance_wallet),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.gavel_outlined, color: AppTheme.primary),
+              title: const Text('Textos legales'),
+              subtitle: const Text('Términos, Privacidad y Deslinde (los acepta cada usuario al registrarse)'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LegalDocsEditorScreen()),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Editor de los 3 textos legales (solo super usuario).
+class LegalDocsEditorScreen extends ConsumerWidget {
+  const LegalDocsEditorScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final docsAsync = ref.watch(legalDocumentsProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Textos legales')),
+      body: docsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
+        data: (docs) => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final d in docs)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    d.content.trim().isEmpty ? Icons.warning_amber_rounded : Icons.description_outlined,
+                    color: d.content.trim().isEmpty ? Colors.orange : AppTheme.primary,
+                  ),
+                  title: Text(d.title.isEmpty ? d.docType : d.title),
+                  subtitle: Text(d.content.trim().isEmpty ? 'Sin contenido (pendiente)' : 'v${d.version}'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => _LegalDocEditScreen(doc: d)),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegalDocEditScreen extends ConsumerStatefulWidget {
+  const _LegalDocEditScreen({required this.doc});
+  final LegalDocument doc;
+
+  @override
+  ConsumerState<_LegalDocEditScreen> createState() => _LegalDocEditScreenState();
+}
+
+class _LegalDocEditScreenState extends ConsumerState<_LegalDocEditScreen> {
+  late final TextEditingController _title = TextEditingController(text: widget.doc.title);
+  late final TextEditingController _content = TextEditingController(text: widget.doc.content);
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _content.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(authRepositoryProvider).updateLegalDocument(
+            docType: widget.doc.docType,
+            title: _title.text.trim(),
+            content: _content.text.trim(),
+          );
+      ref.invalidate(legalDocumentsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Texto guardado')));
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.doc.title.isEmpty ? widget.doc.docType : widget.doc.title)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(labelText: 'Título', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _content,
+            maxLines: 18,
+            decoration: const InputDecoration(
+              labelText: 'Contenido',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: _saving
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: const Text('Guardar'),
+          ),
         ],
       ),
     );
@@ -75,6 +201,37 @@ class _GlobalDashboard extends ConsumerWidget {
 
 class _CommitteesScreen extends ConsumerWidget {
   const _CommitteesScreen();
+
+  Future<void> _toggleVerify(BuildContext context, WidgetRef ref, Committee c) async {
+    final verify = !c.isVerified;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(verify ? 'Verificar comité' : 'Quitar verificación'),
+        content: Text(verify
+            ? '¿Confirmas que "${c.name}" es un comité real y legítimo? Los vecinos verán el badge "Comité verificado".'
+            : 'El comité "${c.name}" dejará de mostrarse como verificado y volverá a aparecer la leyenda de advertencia.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(verify ? 'Verificar' : 'Quitar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(authRepositoryProvider).setCommitteeVerified(committeeId: c.id, verified: verify);
+      ref.invalidate(allCommitteesProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(verify ? 'Comité verificado' : 'Verificación retirada')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,8 +259,11 @@ class _CommitteesScreen extends ConsumerWidget {
                       subtitle: Text([
                         if (c.location != null && c.location!.isNotEmpty) c.location!,
                         'Cuota \$${c.tariffAmount.toStringAsFixed(0)} ${c.billingFrequency.label.toLowerCase()}',
-                        c.subscriptionTier.value,
                       ].join(' · ')),
+                      trailing: c.isVerified
+                          ? const VerifiedChip(label: 'Verificado')
+                          : const PendingChip(label: 'Sin verificar'),
+                      onTap: () => _toggleVerify(context, ref, c),
                     ),
                   );
                 },
@@ -314,6 +474,12 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
               ],
               onChanged: (v) => setState(() => _role = v ?? _role),
             ),
+          if (widget.user.isStaff && widget.user.ineSubmitted) ...[
+            const SizedBox(height: 24),
+            const Divider(),
+            const SizedBox(height: 8),
+            _IneReviewSection(user: widget.user),
+          ],
           const SizedBox(height: 32),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
@@ -326,6 +492,154 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
       ),
     );
   }
+}
+
+/// Revisión de la INE de un usuario staff por el super usuario: ver ambas
+/// imágenes (URL firmada) y aprobar o rechazar.
+class _IneReviewSection extends ConsumerStatefulWidget {
+  const _IneReviewSection({required this.user});
+  final AppUser user;
+
+  @override
+  ConsumerState<_IneReviewSection> createState() => _IneReviewSectionState();
+}
+
+class _IneReviewSectionState extends ConsumerState<_IneReviewSection> {
+  bool _working = false;
+
+  Future<void> _review(bool approved) async {
+    String? reason;
+    if (!approved) {
+      final ctrl = TextEditingController();
+      reason = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Rechazar INE'),
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Motivo (lo verá la persona)'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Rechazar')),
+          ],
+        ),
+      );
+      ctrl.dispose();
+      if (reason == null) return;
+    }
+    setState(() => _working = true);
+    try {
+      await ref.read(authRepositoryProvider).reviewIne(
+            userId: widget.user.id,
+            approved: approved,
+            reason: reason,
+          );
+      ref.invalidate(allUsersProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(approved ? 'INE aprobada' : 'INE rechazada')),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _working = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.user;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('Identidad (INE)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(width: 8),
+            if (u.ineApproved)
+              const VerifiedChip(label: 'Verificada')
+            else
+              PendingChip(label: u.ineStatus.label),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _IneImage(path: u.ineFrontPath, label: 'Frente')),
+            const SizedBox(width: 10),
+            Expanded(child: _IneImage(path: u.ineBackPath, label: 'Reverso')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_working)
+          const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
+        else
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600),
+                  onPressed: u.ineApproved ? null : () => _review(true),
+                  icon: const Icon(Icons.check),
+                  label: const Text('Aprobar'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _review(false),
+                  icon: const Icon(Icons.close),
+                  label: const Text('Rechazar'),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Imagen de INE cargada con URL firmada (bucket privado). Tap = pantalla completa.
+class _IneImage extends ConsumerWidget {
+  const _IneImage({required this.path, required this.label});
+  final String? path;
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (path == null || path!.isEmpty) {
+      return _box(child: Text(label, style: const TextStyle(color: Colors.grey)));
+    }
+    return FutureBuilder<String>(
+      future: ref.read(authRepositoryProvider).ineSignedUrl(path!),
+      builder: (context, snap) {
+        if (!snap.hasData) return _box(child: const CircularProgressIndicator(strokeWidth: 2));
+        final url = snap.data!;
+        return GestureDetector(
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => Dialog(
+              child: InteractiveViewer(child: Image.network(url)),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.network(url, height: 110, width: double.infinity, fit: BoxFit.cover),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _box({required Widget child}) => Container(
+        height: 110,
+        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
+        alignment: Alignment.center,
+        child: child,
+      );
 }
 
 class _StatCard extends StatelessWidget {

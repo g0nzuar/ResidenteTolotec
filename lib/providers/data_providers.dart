@@ -6,9 +6,11 @@ import '../models/app_notification.dart';
 import '../models/app_user.dart';
 import '../models/committee.dart';
 import '../models/expense.dart';
+import '../models/legal_document.dart';
 import '../models/member.dart';
 import '../models/payment.dart';
 import '../models/receipt.dart';
+import '../models/staff_profile.dart';
 import '../models/tariff_change.dart';
 import 'repository_providers.dart';
 import 'session_providers.dart';
@@ -94,6 +96,18 @@ final allPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) asyn
 /// Todas las cuentas (administración de perfiles del super usuario).
 final allUsersProvider = FutureProvider.autoDispose<List<AppUser>>((ref) async {
   return ref.watch(authRepositoryProvider).listAllUsers();
+});
+
+/// Los 3 textos legales vigentes (Términos/Privacidad/Contrato).
+final legalDocumentsProvider = FutureProvider.autoDispose<List<LegalDocument>>((ref) async {
+  return ref.watch(authRepositoryProvider).legalDocuments();
+});
+
+/// Staff (tesorero/vocal) del comité activo, con badge de INE — lo ve el vecino.
+final committeeStaffProvider = FutureProvider.autoDispose<List<StaffProfile>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(authRepositoryProvider).committeeStaff(committeeId);
 });
 
 /// Notificaciones del usuario en sesión (incluye acuses recibidos por el admin).

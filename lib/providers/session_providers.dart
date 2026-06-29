@@ -70,6 +70,33 @@ class SessionNotifier extends Notifier<AppUser?> {
     await updateProfile(photoUrl: url);
   }
 
+  /// Recarga el perfil del usuario en sesión (p. ej. tras enviar/aprobar la INE).
+  Future<void> refreshUser() async {
+    final u = state;
+    if (u == null) return;
+    final fresh = await ref.read(authRepositoryProvider).currentUser();
+    if (fresh != null) {
+      state = fresh.copyWith(activeCommitteeId: u.activeCommitteeId ?? fresh.activeCommitteeId);
+    }
+  }
+
+  /// Sube ambos lados de la INE y la manda a revisión; refresca la sesión para
+  /// reflejar el estado `pending`.
+  Future<void> submitIne({
+    required Uint8List front,
+    required String frontExt,
+    required Uint8List back,
+    required String backExt,
+  }) async {
+    final u = state;
+    if (u == null) return;
+    final repo = ref.read(authRepositoryProvider);
+    final frontPath = await repo.uploadIne(userId: u.id, side: 'front', bytes: front, fileExt: frontExt);
+    final backPath = await repo.uploadIne(userId: u.id, side: 'back', bytes: back, fileExt: backExt);
+    final updated = await repo.submitIneForReview(userId: u.id, frontPath: frontPath, backPath: backPath);
+    state = updated.copyWith(activeCommitteeId: u.activeCommitteeId ?? updated.activeCommitteeId);
+  }
+
   /// Cambia el comité activo (multi-tenant: el tesorero puede tener varios) y lo
   /// persiste para que sobreviva al reinicio (no volver al onboarding).
   Future<void> setActiveCommittee(String committeeId) async {

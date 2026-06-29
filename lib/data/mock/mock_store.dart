@@ -8,6 +8,7 @@ import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
+import '../../models/legal_document.dart';
 import '../../models/enums.dart';
 
 /// Almacén en memoria con datos de ejemplo.
@@ -33,6 +34,16 @@ class MockStore {
   final List<TariffChange> tariffHistory = [];
   final List<AnomalyReport> anomalies = [];
 
+  /// Textos legales (Términos/Privacidad/Contrato) editables por el super usuario.
+  final List<LegalDocument> legalDocuments = [
+    const LegalDocument(docType: 'terms', title: 'Términos de servicio', content: ''),
+    const LegalDocument(docType: 'privacy', title: 'Política de privacidad', content: ''),
+    const LegalDocument(docType: 'contract', title: 'Deslinde de responsabilidad', content: ''),
+  ];
+
+  /// Usuarios que ya aceptaron los textos legales (demo).
+  final Set<String> legalAcceptedUserIds = {};
+
   /// Avisos marcados como vistos (demo: por el usuario en sesión).
   final Set<String> announcementReadIds = {};
 
@@ -47,6 +58,7 @@ class MockStore {
       photoUrl: 'https://example.com/photo.jpg',
       roleDefault: UserRole.admin,
       activeCommitteeId: 'c-1',
+      ineStatus: IdentityStatus.approved,
     );
     users.add(demoAdmin);
 
@@ -59,6 +71,7 @@ class MockStore {
         email: 'lucia@example.com',
         roleDefault: UserRole.vocal,
         activeCommitteeId: 'c-1',
+        ineStatus: IdentityStatus.approved,
       ),
       AppUser(
         id: 'u-vecino',

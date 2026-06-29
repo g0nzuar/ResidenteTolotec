@@ -16,6 +16,8 @@ class Committee {
     this.emergencyContact,
     this.subscriptionTier = SubscriptionTier.free,
     this.isActive = true,
+    this.isVerified = false,
+    this.verifiedAt,
     this.createdAt,
   });
 
@@ -31,6 +33,11 @@ class Committee {
   final String? emergencyContact;
   final SubscriptionTier subscriptionTier;
   final bool isActive;
+
+  /// `true` cuando el super usuario verificó el comité. Hasta entonces, la app
+  /// muestra la leyenda de "no verificado" a los vecinos y en el recibo.
+  final bool isVerified;
+  final DateTime? verifiedAt;
   final DateTime? createdAt;
 
   int get maxMembers => subscriptionTier.maxMembers;
@@ -44,6 +51,8 @@ class Committee {
     String? emergencyContact,
     SubscriptionTier? subscriptionTier,
     bool? isActive,
+    bool? isVerified,
+    DateTime? verifiedAt,
   }) {
     return Committee(
       id: id,
@@ -56,6 +65,8 @@ class Committee {
       emergencyContact: emergencyContact ?? this.emergencyContact,
       subscriptionTier: subscriptionTier ?? this.subscriptionTier,
       isActive: isActive ?? this.isActive,
+      isVerified: isVerified ?? this.isVerified,
+      verifiedAt: verifiedAt ?? this.verifiedAt,
       createdAt: createdAt,
     );
   }
@@ -71,6 +82,8 @@ class Committee {
         emergencyContact: json['emergency_contact'] as String?,
         subscriptionTier: SubscriptionTier.fromValue(json['subscription_tier'] as String? ?? 'free'),
         isActive: json['is_active'] as bool? ?? true,
+        isVerified: json['is_verified'] as bool? ?? false,
+        verifiedAt: value(json['verified_at']),
         createdAt: value(json['created_at']),
       );
 

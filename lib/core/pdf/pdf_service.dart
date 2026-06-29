@@ -39,6 +39,7 @@ abstract class PdfService {
     required String committeeName,
     required String adminName,
     String? period,
+    bool committeeVerified = true,
   }) async {
     final doc = pw.Document(theme: await _theme());
     final fecha = receipt.generatedAt ?? DateTime.now();
@@ -68,7 +69,24 @@ abstract class PdfService {
                   ],
                 ),
               ),
-              pw.SizedBox(height: 24),
+              pw.SizedBox(height: 16),
+              if (!committeeVerified) ...[
+                pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.all(10),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.red50,
+                    border: pw.Border.all(color: PdfColors.red300),
+                    borderRadius: pw.BorderRadius.circular(8),
+                  ),
+                  child: pw.Text(
+                    'Comité aún no verificado por El Agua. Confirma con tu comité de '
+                    'agua local antes de entregar cualquier monto o información.',
+                    style: pw.TextStyle(fontSize: 10, color: PdfColors.red900, fontWeight: pw.FontWeight.bold),
+                  ),
+                ),
+                pw.SizedBox(height: 12),
+              ],
               _row('Comité', committeeName),
               pw.Divider(color: PdfColors.grey300),
               _row('Vecino', member.name),

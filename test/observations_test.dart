@@ -7,6 +7,7 @@ import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
 import 'package:aguaadmin/models/enums.dart';
 import 'package:aguaadmin/models/member.dart';
 import 'package:aguaadmin/models/app_notification.dart';
+import 'package:aguaadmin/models/app_user.dart';
 
 void main() {
   group('Validators', () {
@@ -125,6 +126,41 @@ void main() {
       // Persistió en el store compartido.
       final again = (await repo.listAllUsers()).firstWhere((u) => u.id == 'u-vecino');
       expect(again.roleDefault, UserRole.vocal);
+    });
+  });
+
+  group('Verificación anti-fraude', () {
+    test('isBlockedStaff: staff sin INE aprobada bloqueado; super/vecino no', () {
+      const staffNone = AppUser(id: 'x', phone: '', name: 'T', roleDefault: UserRole.admin);
+      expect(staffNone.isBlockedStaff, isTrue);
+      const staffOk = AppUser(
+          id: 'x', phone: '', name: 'T', roleDefault: UserRole.admin, ineStatus: IdentityStatus.approved);
+      expect(staffOk.isBlockedStaff, isFalse);
+      const vecino = AppUser(id: 'x', phone: '', name: 'V', roleDefault: UserRole.member);
+      expect(vecino.isBlockedStaff, isFalse);
+      const superU = AppUser(id: 'x', phone: '', name: 'S', roleDefault: UserRole.admin, isSuperUser: true);
+      expect(superU.isBlockedStaff, isFalse);
+    });
+
+    test('submit + reviewIne aprueba la INE (mock)', () async {
+      final repo = InMemoryAuthRepository();
+      final pending = await repo.submitIneForReview(userId: 'u-vocal', frontPath: 'f', backPath: 'b');
+      expect(pending.ineStatus, IdentityStatus.pending);
+      final approved = await repo.reviewIne(userId: 'u-vocal', approved: true);
+      expect(approved.ineApproved, isTrue);
+    });
+
+    test('setCommitteeVerified marca el comité (mock)', () async {
+      await InMemoryAuthRepository().setCommitteeVerified(committeeId: 'c-1', verified: true);
+      final committees = await InMemoryCommitteeRepository().all();
+      expect(committees.firstWhere((c) => c.id == 'c-1').isVerified, isTrue);
+    });
+
+    test('aceptación de textos legales se registra (mock)', () async {
+      final repo = InMemoryAuthRepository();
+      expect(await repo.hasAcceptedLegal('u-vecino'), isFalse);
+      await repo.acceptAllLegal(userId: 'u-vecino');
+      expect(await repo.hasAcceptedLegal('u-vecino'), isTrue);
     });
   });
 

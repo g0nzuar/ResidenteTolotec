@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/verification.dart';
 import '../../models/member.dart';
 import '../../models/receipt.dart';
 import '../../providers/data_providers.dart';
@@ -12,6 +13,7 @@ import '../../providers/session_providers.dart';
 import '../admin/announcements_screen.dart';
 import '../admin/notifications_screen.dart';
 import '../common/role_profile_screen.dart';
+import 'committee_profile_screen.dart';
 import 'report_anomaly_screen.dart';
 
 /// Contenedor del Vecino: su estado, sus recibos (con acuse), avisos y perfil.
@@ -58,6 +60,7 @@ class _MemberHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final member = ref.watch(previewMemberProvider).valueOrNull;
+    final committee = ref.watch(activeCommitteeProvider).valueOrNull;
     final avisos = ref.watch(announcementsProvider).valueOrNull ?? const [];
 
     return Scaffold(
@@ -88,6 +91,29 @@ class _MemberHome extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (committee != null) ...[
+            if (!committee.isVerified) const UnverifiedBanner(text: kUnverifiedCommitteeText),
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppTheme.primarySoft,
+                  child: Icon(Icons.water_drop_outlined, color: AppTheme.primary),
+                ),
+                title: Text(committee.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(committee.isVerified
+                    ? 'Comité verificado · ver responsables'
+                    : 'Comité sin verificar · ver responsables'),
+                trailing: Icon(
+                  committee.isVerified ? Icons.verified : Icons.chevron_right,
+                  color: committee.isVerified ? Colors.green.shade600 : null,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CommitteeProfileScreen()),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (member != null)
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(

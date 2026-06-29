@@ -5,6 +5,8 @@ import '../../core/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/realtime_providers.dart';
+import '../../providers/session_providers.dart';
+import '../auth/ine_upload_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'anomalies_screen.dart';
 import 'create_committee_screen.dart';
@@ -36,6 +38,11 @@ class _AdminShellState extends ConsumerState<AdminShell> {
   Widget build(BuildContext context) {
     // Escucha en vivo (Realtime): refresca campana/anomalías/avisos sin reiniciar.
     ref.watch(realtimeWatcherProvider);
+    // Verificación de identidad: sin INE aprobada, el staff no puede operar.
+    final user = ref.watch(sessionProvider);
+    if (user != null && user.isBlockedStaff) {
+      return const InactiveStaffScreen();
+    }
     // Onboarding: un tesorero sin comité debe crear el primero antes de entrar.
     final committeeId = ref.watch(activeCommitteeIdProvider);
     if (committeeId == null) {

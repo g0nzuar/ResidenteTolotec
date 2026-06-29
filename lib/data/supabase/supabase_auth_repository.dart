@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/app_user.dart';
 import '../../models/enums.dart';
+import '../../models/legal_document.dart';
+import '../../models/staff_profile.dart';
 import '../repositories/repositories.dart';
 
 /// AuthRepository real contra Supabase Auth (correo + contraseña).
@@ -178,5 +180,132 @@ class SupabaseAuthRepository implements AuthRepository {
     // El RLS (users_super_all) exige que quien llama sea super usuario.
     final row = await _client.from('users').update(patch).eq('user_id', userId).select().single();
     return AppUser.fromJson(row);
+  }
+
+  @override
+  Future<String> uploadIne({
+    required String userId,
+    required String side,
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    // Carpeta = userId (lo exige el RLS del bucket privado `ine`).
+    final path = '$userId/$side.$fileExt';
+    final contentType = fileExt == 'png' ? 'image/png' : 'image/jpeg';
+    await _client.storage.from('ine').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(upsert: true, contentType: contentType),
+        );
+    return path;
+  }
+
+  @override
+  Future<AppUser> submitIneForReview({
+    required String userId,
+    required String frontPath,
+    required String backPath,
+  }) async {
+    final row = await _client
+        .from('users')
+        .update({
+          'ine_front_path': frontPath,
+          'ine_back_path': backPath,
+          'ine_status': 'pending',
+        })
+        .eq('user_id', userId)
+        .select()
+        .single();
+    return AppUser.fromJson(row);
+  }
+
+  @override
+  Future<String> ineSignedUrl(String path) =>
+      _client.storage.from('ine').createSignedUrl(path, 120);
+
+  @override
+  Future<AppUser> reviewIne({
+    required String userId,
+    required bool approved,
+    String? reason,
+  }) async {
+    final row = await _client
+        .from('users')
+        .update({
+          'ine_status': approved ? 'approved' : 'rejected',
+          'ine_reviewed_by': _client.auth.currentUser?.id,
+          'ine_reviewed_at': DateTime.now().toUtc().toIso8601String(),
+          'ine_reject_reason': approved ? null : reason,
+        })
+        .eq('user_id', userId)
+        .select()
+        .single();
+    return AppUser.fromJson(row);
+  }
+
+  @override
+  Future<void> setCommitteeVerified({required String committeeId, required bool verified}) async {
+    await _client.from('committees').update({
+      'is_verified': verified,
+      'verified_by': verified ? _client.auth.currentUser?.id : null,
+      'verified_at': verified ? DateTime.now().toUtc().toIso8601String() : null,
+    }).eq('committee_id', committeeId);
+  }
+
+  @override
+  Future<List<LegalDocument>> legalDocuments() async {
+    final rows = await _client.from('legal_documents').select();
+    return (rows as List).map((r) => LegalDocument.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<LegalDocument> updateLegalDocument({
+    required String docType,
+    required String title,
+    required String content,
+  }) async {
+    // Sube la versión en cada edición (para re-aceptación futura si se requiere).
+    final current = await _client
+        .from('legal_documents')
+        .select('version')
+        .eq('doc_type', docType)
+        .maybeSingle();
+    final nextVersion = ((current?['version'] as num?)?.toInt() ?? 0) + 1;
+    final row = await _client
+        .from('legal_documents')
+        .update({
+          'title': title,
+          'content': content,
+          'version': nextVersion,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_by': _client.auth.currentUser?.id,
+        })
+        .eq('doc_type', docType)
+        .select()
+        .single();
+    return LegalDocument.fromJson(row);
+  }
+
+  @override
+  Future<void> acceptAllLegal({required String userId}) async {
+    final docs = await legalDocuments();
+    if (docs.isEmpty) return;
+    final rows = [
+      for (final d in docs) {'user_id': userId, 'doc_type': d.docType, 'version': d.version},
+    ];
+    await _client.from('legal_acceptances').insert(rows);
+  }
+
+  @override
+  Future<bool> hasAcceptedLegal(String userId) async {
+    final rows = await _client.from('legal_acceptances').select('doc_type').eq('user_id', userId);
+    final types = {for (final r in rows as List) r['doc_type'] as String};
+    return types.containsAll({'terms', 'privacy', 'contract'});
+  }
+
+  @override
+  Future<List<StaffProfile>> committeeStaff(String committeeId) async {
+    final rows = await _client.rpc('committee_staff', params: {'cid': committeeId});
+    return (rows as List).map((r) => StaffProfile.fromJson(r as Map<String, dynamic>)).toList();
   }
 }

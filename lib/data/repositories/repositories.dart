@@ -20,6 +20,8 @@ import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
+import '../../models/legal_document.dart';
+import '../../models/staff_profile.dart';
 import '../../models/enums.dart';
 
 /// Resultado de crear la cuenta de app de un vecino (Edge Function `invite-member`).
@@ -127,6 +129,60 @@ abstract interface class AuthRepository {
     String? phone,
     UserRole? role,
   });
+
+  // ---- Verificación de identidad (INE) del staff ----
+
+  /// Sube una imagen de la INE (un lado) al almacenamiento PRIVADO y devuelve la
+  /// ruta del objeto. `side` = 'front' | 'back'.
+  Future<String> uploadIne({
+    required String userId,
+    required String side,
+    required Uint8List bytes,
+    required String fileExt,
+  });
+
+  /// Marca la INE como enviada a revisión (estado `pending`) guardando las rutas.
+  Future<AppUser> submitIneForReview({
+    required String userId,
+    required String frontPath,
+    required String backPath,
+  });
+
+  /// URL firmada y temporal para que el super usuario vea una imagen de INE.
+  Future<String> ineSignedUrl(String path);
+
+  /// El super usuario aprueba o rechaza la INE de un usuario.
+  Future<AppUser> reviewIne({
+    required String userId,
+    required bool approved,
+    String? reason,
+  });
+
+  /// El super usuario marca un comité como verificado (o le quita la verificación).
+  Future<void> setCommitteeVerified({required String committeeId, required bool verified});
+
+  // ---- Textos legales (Términos / Privacidad / Contrato) ----
+
+  /// Los 3 textos legales vigentes (lectura pública, para el registro).
+  Future<List<LegalDocument>> legalDocuments();
+
+  /// El super usuario edita un texto legal (sube su versión).
+  Future<LegalDocument> updateLegalDocument({
+    required String docType,
+    required String title,
+    required String content,
+  });
+
+  /// Registra que el usuario aceptó los 3 textos legales vigentes.
+  Future<void> acceptAllLegal({required String userId});
+
+  /// `true` si el usuario ya aceptó los textos legales (para invitados que no
+  /// pasaron por el registro: se les pide en su primer inicio de sesión).
+  Future<bool> hasAcceptedLegal(String userId);
+
+  /// Datos públicos del staff (tesorero/vocal) de un comité, para que un vecino
+  /// del mismo comité los vea (con badge de INE verificada).
+  Future<List<StaffProfile>> committeeStaff(String committeeId);
 }
 
 abstract interface class CommitteeRepository {

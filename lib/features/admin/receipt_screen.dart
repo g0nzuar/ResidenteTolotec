@@ -127,6 +127,7 @@ class ReceiptScreen extends ConsumerWidget {
                 committeeName: committee?.name ?? 'Comité de agua',
                 adminName: user?.name ?? '',
                 period: period,
+                committeeVerified: committee?.isVerified ?? true,
               );
               // El recibo se manda como IMAGEN (se previsualiza en WhatsApp).
               await ShareService.sharePdfAsImage(
@@ -154,6 +155,7 @@ class ReceiptScreen extends ConsumerWidget {
                 committeeName: committee?.name ?? 'Comité de agua',
                 adminName: user?.name ?? '',
                 period: period,
+                committeeVerified: committee?.isVerified ?? true,
               );
               await PdfService.share(bytes, filename: 'recibo-${receipt.id}.pdf');
             },
@@ -171,6 +173,7 @@ class ReceiptScreen extends ConsumerWidget {
                 committeeName: committee?.name ?? 'Comité de agua',
                 adminName: user?.name ?? '',
                 period: period,
+                committeeVerified: committee?.isVerified ?? true,
               );
               await PdfService.printDoc(bytes);
             },

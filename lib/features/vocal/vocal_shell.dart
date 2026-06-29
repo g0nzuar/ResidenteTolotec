@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/data_providers.dart';
 import '../../providers/realtime_providers.dart';
+import '../../providers/session_providers.dart';
 import '../admin/anomalies_screen.dart';
 import '../admin/announcements_screen.dart';
 import '../admin/members_screen.dart';
 import '../admin/notifications_screen.dart';
+import '../auth/ine_upload_screen.dart';
 import '../common/role_profile_screen.dart';
 
 /// Contenedor del Vocal (colector): registra pagos, ve y crea avisos.
@@ -24,6 +26,11 @@ class _VocalShellState extends ConsumerState<VocalShell> {
   @override
   Widget build(BuildContext context) {
     ref.watch(realtimeWatcherProvider); // escucha en vivo (Realtime)
+    // Verificación de identidad: sin INE aprobada, el vocal no puede operar.
+    final user = ref.watch(sessionProvider);
+    if (user != null && user.isBlockedStaff) {
+      return const InactiveStaffScreen();
+    }
     final bodies = <Widget>[
       const _VocalHome(),
       Scaffold(appBar: AppBar(title: const Text('Registrar pago')), body: const MembersScreen()),

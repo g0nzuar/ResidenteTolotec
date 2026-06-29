@@ -15,6 +15,10 @@ class AppUser {
     this.roleDefault = UserRole.member,
     this.activeCommitteeId,
     this.isSuperUser = false,
+    this.ineStatus = IdentityStatus.none,
+    this.ineFrontPath,
+    this.ineBackPath,
+    this.ineRejectReason,
     this.createdAt,
     this.lastLogin,
   });
@@ -29,10 +33,29 @@ class AppUser {
 
   /// `true` solo para José (acceso global de auditoría). Ver CLAUDE.md > Roles.
   final bool isSuperUser;
+
+  /// Estado de verificación de identidad (INE). Solo relevante para staff.
+  final IdentityStatus ineStatus;
+  final String? ineFrontPath;
+  final String? ineBackPath;
+  final String? ineRejectReason;
+
   final DateTime? createdAt;
   final DateTime? lastLogin;
 
   bool get hasProfilePhoto => photoUrl != null && photoUrl!.isNotEmpty;
+
+  /// Roles que manejan dinero y deben verificar su INE.
+  bool get isStaff => roleDefault == UserRole.admin || roleDefault == UserRole.vocal;
+
+  bool get ineApproved => ineStatus == IdentityStatus.approved;
+  bool get ineSubmitted =>
+      (ineFrontPath != null && ineFrontPath!.isNotEmpty) &&
+      (ineBackPath != null && ineBackPath!.isNotEmpty);
+
+  /// Staff que aún NO puede operar: maneja dinero pero no tiene la INE aprobada.
+  /// El super usuario nunca está bloqueado.
+  bool get isBlockedStaff => isStaff && !isSuperUser && !ineApproved;
 
   AppUser copyWith({
     String? phone,
@@ -41,6 +64,10 @@ class AppUser {
     String? photoUrl,
     UserRole? roleDefault,
     String? activeCommitteeId,
+    IdentityStatus? ineStatus,
+    String? ineFrontPath,
+    String? ineBackPath,
+    String? ineRejectReason,
   }) {
     return AppUser(
       id: id,
@@ -51,6 +78,10 @@ class AppUser {
       roleDefault: roleDefault ?? this.roleDefault,
       activeCommitteeId: activeCommitteeId ?? this.activeCommitteeId,
       isSuperUser: isSuperUser,
+      ineStatus: ineStatus ?? this.ineStatus,
+      ineFrontPath: ineFrontPath ?? this.ineFrontPath,
+      ineBackPath: ineBackPath ?? this.ineBackPath,
+      ineRejectReason: ineRejectReason ?? this.ineRejectReason,
       createdAt: createdAt,
       lastLogin: lastLogin,
     );
@@ -65,6 +96,10 @@ class AppUser {
         roleDefault: UserRole.fromValue(json['role_default'] as String? ?? 'member'),
         activeCommitteeId: json['active_committee_id'] as String?,
         isSuperUser: json['is_super_user'] as bool? ?? false,
+        ineStatus: IdentityStatus.fromValue(json['ine_status'] as String? ?? 'none'),
+        ineFrontPath: json['ine_front_path'] as String?,
+        ineBackPath: json['ine_back_path'] as String?,
+        ineRejectReason: json['ine_reject_reason'] as String?,
         createdAt: _parseDate(json['created_at']),
         lastLogin: _parseDate(json['last_login']),
       );

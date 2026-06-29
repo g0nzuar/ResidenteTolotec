@@ -26,4 +26,18 @@ abstract class ImageUtil {
     final resized = img.copyResize(square, width: avatarSize, height: avatarSize);
     return Uint8List.fromList(img.encodeJpg(resized, quality: jpegQuality));
   }
+
+  static const int documentMaxWidth = 1280;
+
+  /// Para documentos (INE): conserva la proporción, limita el ancho a
+  /// [documentMaxWidth] y recodifica JPEG ~80%. La legibilidad importa, por eso
+  /// no se recorta cuadrado.
+  static Uint8List compressDocument(Uint8List input) {
+    final decoded = img.decodeImage(input);
+    if (decoded == null) return input;
+    final resized = decoded.width > documentMaxWidth
+        ? img.copyResize(decoded, width: documentMaxWidth)
+        : decoded;
+    return Uint8List.fromList(img.encodeJpg(resized, quality: 80));
+  }
 }

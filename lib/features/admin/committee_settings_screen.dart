@@ -6,6 +6,7 @@ import '../../core/image_util.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/phone_field.dart';
+import '../../core/widgets/verification.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
@@ -89,6 +90,11 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                if (committee.isVerified)
+                  const Align(alignment: Alignment.centerLeft, child: VerifiedChip(label: 'Comité verificado'))
+                else
+                  const UnverifiedBanner(text: kUnverifiedCommitteeText),
+                const SizedBox(height: 12),
                 _Label('Nombre del comité'),
                 TextField(controller: _name, decoration: const InputDecoration(hintText: 'Ej. Comité La Esperanza')),
                 const SizedBox(height: 16),

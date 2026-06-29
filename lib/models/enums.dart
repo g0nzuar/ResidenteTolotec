@@ -25,6 +25,28 @@ enum UserRole {
       };
 }
 
+/// Estado de revisión de la identidad (INE) de un usuario staff (tesorero/vocal).
+/// Mapea al ENUM Postgres `identity_status`.
+enum IdentityStatus {
+  none('none'),
+  pending('pending'),
+  approved('approved'),
+  rejected('rejected');
+
+  const IdentityStatus(this.value);
+  final String value;
+
+  static IdentityStatus fromValue(String value) =>
+      IdentityStatus.values.firstWhere((s) => s.value == value, orElse: () => IdentityStatus.none);
+
+  String get label => switch (this) {
+        IdentityStatus.none => 'Sin INE',
+        IdentityStatus.pending => 'En revisión',
+        IdentityStatus.approved => 'INE verificada',
+        IdentityStatus.rejected => 'INE rechazada',
+      };
+}
+
 /// Plan de suscripción del comité. Define el límite de tomas (`maxMembers`).
 enum SubscriptionTier {
   free('free', 30),

@@ -10,6 +10,8 @@ import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
+import '../../models/legal_document.dart';
+import '../../models/staff_profile.dart';
 import '../../models/enums.dart';
 import '../repositories/repositories.dart';
 import 'mock_store.dart';
@@ -121,6 +123,106 @@ class InMemoryAuthRepository implements AuthRepository {
     );
     _store.users[i] = updated;
     return updated;
+  }
+
+  AppUser _patchUser(String userId, AppUser Function(AppUser) f) {
+    final i = _store.users.indexWhere((u) => u.id == userId);
+    if (i == -1) throw StateError('Cuenta no encontrada');
+    final updated = f(_store.users[i]);
+    _store.users[i] = updated;
+    return updated;
+  }
+
+  @override
+  Future<String> uploadIne({
+    required String userId,
+    required String side,
+    required Uint8List bytes,
+    required String fileExt,
+  }) async =>
+      '$userId/$side.$fileExt'; // mock: no hay Storage.
+
+  @override
+  Future<AppUser> submitIneForReview({
+    required String userId,
+    required String frontPath,
+    required String backPath,
+  }) async =>
+      _patchUser(userId, (u) => u.copyWith(
+            ineFrontPath: frontPath,
+            ineBackPath: backPath,
+            ineStatus: IdentityStatus.pending,
+          ));
+
+  @override
+  Future<String> ineSignedUrl(String path) async => 'https://example.com/ine/$path';
+
+  @override
+  Future<AppUser> reviewIne({required String userId, required bool approved, String? reason}) async =>
+      _patchUser(userId, (u) => u.copyWith(
+            ineStatus: approved ? IdentityStatus.approved : IdentityStatus.rejected,
+            ineRejectReason: approved ? null : reason,
+          ));
+
+  @override
+  Future<void> setCommitteeVerified({required String committeeId, required bool verified}) async {
+    final i = _store.committees.indexWhere((c) => c.id == committeeId);
+    if (i != -1) {
+      _store.committees[i] = _store.committees[i].copyWith(
+        isVerified: verified,
+        verifiedAt: verified ? DateTime.now() : null,
+      );
+    }
+  }
+
+  @override
+  Future<List<LegalDocument>> legalDocuments() async => List.unmodifiable(_store.legalDocuments);
+
+  @override
+  Future<LegalDocument> updateLegalDocument({
+    required String docType,
+    required String title,
+    required String content,
+  }) async {
+    final i = _store.legalDocuments.indexWhere((d) => d.docType == docType);
+    final updated = (i == -1
+            ? LegalDocument(docType: docType, title: title, content: content)
+            : _store.legalDocuments[i])
+        .copyWith(title: title, content: content, version: (i == -1 ? 1 : _store.legalDocuments[i].version + 1));
+    if (i == -1) {
+      _store.legalDocuments.add(updated);
+    } else {
+      _store.legalDocuments[i] = updated;
+    }
+    return updated;
+  }
+
+  @override
+  Future<void> acceptAllLegal({required String userId}) async {
+    _store.legalAcceptedUserIds.add(userId);
+  }
+
+  @override
+  Future<bool> hasAcceptedLegal(String userId) async =>
+      _store.legalAcceptedUserIds.contains(userId);
+
+  @override
+  Future<List<StaffProfile>> committeeStaff(String committeeId) async {
+    final adminId = _store.committees
+        .where((c) => c.id == committeeId)
+        .map((c) => c.adminId)
+        .firstOrNull;
+    return _store.users
+        .where((u) => u.isStaff && (u.id == adminId || u.activeCommitteeId == committeeId))
+        .map((u) => StaffProfile(
+              userId: u.id,
+              name: u.name,
+              photoUrl: u.photoUrl,
+              phone: u.phone,
+              role: u.roleDefault,
+              ineApproved: u.ineApproved,
+            ))
+        .toList();
   }
 }
 

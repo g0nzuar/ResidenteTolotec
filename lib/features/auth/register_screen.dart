@@ -6,7 +6,9 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../data/repositories/repositories.dart';
+import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
+import 'legal_view.dart';
 
 /// Crear cuenta (Stitch: "crear_cuenta"). Nombre, correo, contraseña y foto de
 /// perfil OBLIGATORIA (requisito del onboarding).
@@ -25,6 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _legalAccepted = false;
 
   @override
   void dispose() {
@@ -49,6 +52,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           .showSnackBar(const SnackBar(content: Text('La contraseña debe tener al menos 8 caracteres')));
       return;
     }
+    if (!_legalAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debes aceptar los términos, la privacidad y el deslinde')),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ref.read(sessionProvider.notifier).signUp(
@@ -56,6 +65,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: _password.text,
             name: _name.text.trim().isEmpty ? 'Tesorero' : _name.text.trim(),
           );
+      // Registra la aceptación legal del usuario recién creado.
+      final newUser = ref.read(sessionProvider);
+      if (newUser != null) {
+        await ref.read(authRepositoryProvider).acceptAllLegal(userId: newUser.id);
+      }
     } on EmailConfirmationRequired catch (e) {
       // Cuenta creada pero falta confirmar el correo: no hay sesión todavía.
       if (!mounted) return;
@@ -121,9 +135,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               obscureText: true,
               decoration: const InputDecoration(hintText: 'Mínimo 8 caracteres'),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            LegalChecks(onChanged: (v) => setState(() => _legalAccepted = v)),
+            const SizedBox(height: 16),
             FilledButton(
-              onPressed: _busy ? null : _create,
+              onPressed: (_busy || !_legalAccepted) ? null : _create,
               child: Text(_busy ? 'Creando...' : 'Crear cuenta'),
             ),
             const SizedBox(height: 16),
