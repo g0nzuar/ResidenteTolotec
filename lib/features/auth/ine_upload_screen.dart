@@ -116,7 +116,6 @@ class InactiveStaffScreen extends ConsumerWidget {
     final user = ref.watch(sessionProvider);
     final status = user?.ineStatus ?? IdentityStatus.none;
     final theme = Theme.of(context);
-    final pending = status == IdentityStatus.pending;
 
     return Scaffold(
       appBar: AppBar(
@@ -139,22 +138,59 @@ class InactiveStaffScreen extends ConsumerWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.all(24),
           children: [
-            Icon(pending ? Icons.hourglass_top : Icons.badge_outlined, size: 64, color: AppTheme.primary),
+            Icon(
+              switch (status) {
+                IdentityStatus.pending => Icons.hourglass_top,
+                IdentityStatus.rejected => Icons.error_outline,
+                _ => Icons.badge_outlined,
+              },
+              size: 64,
+              color: status == IdentityStatus.rejected ? Colors.red.shade600 : AppTheme.primary,
+            ),
             const SizedBox(height: 16),
             Text(
-              pending ? 'Tu INE está en revisión' : 'Verifica tu identidad',
+              switch (status) {
+                IdentityStatus.pending => 'Tu INE está en revisión',
+                IdentityStatus.rejected => 'Tu INE fue rechazada',
+                _ => 'Verifica tu identidad',
+              },
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             Text(
-              pending
-                  ? 'En cuanto el super usuario apruebe tu INE podrás usar la app. '
-                      'Si ya te avisaron, toca "Ya tengo respuesta".'
-                  : 'Para poder realizar cualquier actividad deberás subir tu INE.',
+              switch (status) {
+                IdentityStatus.pending =>
+                  'En cuanto el super usuario apruebe tu INE podrás usar la app. '
+                      'Si ya te avisaron, toca "Ya tengo respuesta".',
+                IdentityStatus.rejected => 'Corrige lo indicado y vuelve a subir tu INE.',
+                _ => 'Para poder realizar cualquier actividad deberás subir tu INE.',
+              },
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(color: Colors.grey[700], height: 1.4),
             ),
+            if (status == IdentityStatus.rejected && (user?.ineRejectReason?.isNotEmpty ?? false)) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.red.shade700, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Motivo: ${user!.ineRejectReason!}',
+                          style: TextStyle(color: Colors.red.shade900, height: 1.3)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 28),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(
@@ -165,7 +201,14 @@ class InactiveStaffScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: () => ref.read(sessionProvider.notifier).refreshUser(),
+              onPressed: () async {
+                await ref.read(sessionProvider.notifier).refreshUser();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Estado actualizado')),
+                  );
+                }
+              },
               icon: const Icon(Icons.refresh),
               label: const Text('Ya tengo respuesta'),
             ),
