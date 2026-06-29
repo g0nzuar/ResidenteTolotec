@@ -83,7 +83,13 @@ class _GlobalDashboard extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Panel global')),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(allCommitteesProvider);
+          ref.invalidate(allPaymentsProvider);
+          ref.invalidate(allUsersProvider);
+        },
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text('Vista de auditoría global', style: theme.textTheme.headlineSmall),
@@ -104,6 +110,7 @@ class _GlobalDashboard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -259,12 +266,18 @@ class _CommitteesScreen extends ConsumerWidget {
     final committeesAsync = ref.watch(allCommitteesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Comités')),
-      body: committeesAsync.when(
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(allCommitteesProvider),
+        child: committeesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
         data: (committees) => committees.isEmpty
-            ? Center(child: Text('Sin comités.', style: TextStyle(color: Colors.grey[600])))
+            ? ListView(children: [
+                const SizedBox(height: 160),
+                Center(child: Text('Sin comités.', style: TextStyle(color: Colors.grey[600]))),
+              ])
             : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 itemCount: committees.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -289,6 +302,7 @@ class _CommitteesScreen extends ConsumerWidget {
                   );
                 },
               ),
+      ),
       ),
     );
   }

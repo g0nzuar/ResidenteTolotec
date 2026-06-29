@@ -68,28 +68,45 @@ class _MemberHome extends ConsumerWidget {
         title: const Text('Mi cuenta'),
         actions: const [_MemberNotificationsButton()],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(membersProvider);
+          ref.invalidate(activeCommitteeProvider);
+          ref.invalidate(announcementsProvider);
+          ref.invalidate(committeeAnomaliesProvider);
+          ref.invalidate(myNotificationsProvider);
+        },
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Card(
-            color: member != null && member.isDelinquent ? Colors.red.shade50 : Colors.green.shade50,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Mi estado', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Text(
-                    member?.debtLabel ?? 'Sin información',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: member != null && member.isDelinquent ? Colors.red.shade700 : Colors.green.shade700,
+          Builder(builder: (context) {
+            final dark = theme.brightness == Brightness.dark;
+            final delinquent = member != null && member.isDelinquent;
+            // Verdes/rojos pastel que se leen bien en oscuro y en claro.
+            final bg = delinquent
+                ? (dark ? const Color(0xFF3A2326) : Colors.red.shade50)
+                : (dark ? const Color(0xFF1E3A30) : const Color(0xFFE9F8F0));
+            final fg = delinquent
+                ? (dark ? const Color(0xFFFFB4AB) : Colors.red.shade700)
+                : (dark ? const Color(0xFF8DE6BC) : const Color(0xFF177A52));
+            return Card(
+              color: bg,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Mi estado', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(
+                      member?.debtLabel ?? 'Sin información',
+                      style: theme.textTheme.headlineSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 16),
           if (committee != null) ...[
             if (!committee.isVerified) const UnverifiedBanner(text: kUnverifiedCommitteeText),
@@ -204,6 +221,7 @@ class _MemberHome extends ConsumerWidget {
                 ),
               ),
         ],
+      ),
       ),
     );
   }

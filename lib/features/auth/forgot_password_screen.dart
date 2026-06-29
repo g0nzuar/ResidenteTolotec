@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth_errors.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
@@ -56,7 +57,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('No se pudo enviar el código: $e');
+      _snack(friendlyAuthMessage(e));
     }
   }
 
@@ -82,7 +83,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack('No se pudo cambiar la contraseña. Revisa el código: $e');
+      _snack(friendlyAuthMessage(e));
     }
   }
 

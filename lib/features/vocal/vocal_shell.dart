@@ -77,7 +77,14 @@ class _VocalHome extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(committeePaymentsProvider);
+          ref.invalidate(announcementsProvider);
+          ref.invalidate(committeeAnomaliesProvider);
+          ref.invalidate(myNotificationsProvider);
+        },
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Card(
@@ -104,6 +111,7 @@ class _VocalHome extends ConsumerWidget {
                 ),
               ),
         ],
+      ),
       ),
     );
   }
