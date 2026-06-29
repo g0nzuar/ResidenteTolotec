@@ -1,0 +1,138 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/announcement.dart';
+import '../models/anomaly_report.dart';
+import '../models/app_notification.dart';
+import '../models/committee.dart';
+import '../models/expense.dart';
+import '../models/member.dart';
+import '../models/payment.dart';
+import '../models/receipt.dart';
+import '../models/tariff_change.dart';
+import 'repository_providers.dart';
+import 'session_providers.dart';
+
+/// Id del comité activo del usuario en sesión.
+final activeCommitteeIdProvider = Provider<String?>(
+  (ref) => ref.watch(sessionProvider)?.activeCommitteeId,
+);
+
+/// Vecinos del comité activo. Se invalida tras registrar un pago para refrescar
+/// la clasificación PAGADOS | MOROSOS.
+final membersProvider = FutureProvider.autoDispose<List<Member>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(memberRepositoryProvider).byCommittee(committeeId);
+});
+
+/// Pagos del comité activo (no anulados) — base del "cobrado este mes".
+final committeePaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  final all = await ref.watch(paymentRepositoryProvider).byCommittee(committeeId);
+  return all.where((p) => !p.isCancelled).toList();
+});
+
+/// Pagos de un vecino concreto (historial en su detalle).
+final memberPaymentsProvider =
+    FutureProvider.autoDispose.family<List<Payment>, String>((ref, memberId) async {
+  return ref.watch(paymentRepositoryProvider).byMember(memberId);
+});
+
+/// Avisos visibles del comité activo (dashboard).
+final announcementsProvider = FutureProvider.autoDispose<List<Announcement>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(announcementRepositoryProvider).byCommittee(committeeId);
+});
+
+/// Gastos del comité activo.
+final expensesProvider = FutureProvider.autoDispose<List<Expense>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(expenseRepositoryProvider).byCommittee(committeeId);
+});
+
+/// DEMO: vecino "en sesión" para previsualizar el rol Vecino (primer miembro
+/// del comité). Con Supabase será el `member` ligado al usuario autenticado.
+final previewMemberProvider = FutureProvider.autoDispose<Member?>((ref) async {
+  final members = await ref.watch(membersProvider.future);
+  return members.isEmpty ? null : members.first;
+});
+
+/// Recibos de un vecino (su pantalla "Mis pagos").
+final memberReceiptsProvider =
+    FutureProvider.autoDispose.family<List<Receipt>, String>((ref, memberId) async {
+  return ref.watch(receiptRepositoryProvider).byMember(memberId);
+});
+
+/// Historial de cambios de tarifa del comité activo (para la asamblea).
+final tariffHistoryProvider = FutureProvider.autoDispose<List<TariffChange>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(committeeRepositoryProvider).tariffHistory(committeeId);
+});
+
+/// Comités del tesorero en sesión (multi-tenant: puede tener varios).
+final myCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) async {
+  final user = ref.watch(sessionProvider);
+  if (user == null) return const [];
+  return ref.watch(committeeRepositoryProvider).committeesForUser(user.id);
+});
+
+/// Todos los comités (auditoría global del super usuario).
+final allCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) async {
+  return ref.watch(committeeRepositoryProvider).all();
+});
+
+/// Todos los pagos (auditoría global del super usuario).
+final allPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) async {
+  return ref.watch(paymentRepositoryProvider).all();
+});
+
+/// Notificaciones del usuario en sesión (incluye acuses recibidos por el admin).
+final myNotificationsProvider = FutureProvider.autoDispose<List<AppNotification>>((ref) async {
+  final user = ref.watch(sessionProvider);
+  if (user == null) return const [];
+  return ref.watch(notificationRepositoryProvider).forUser(user.id);
+});
+
+/// Reportes de anomalías del comité activo (vista del tesorero/vocal).
+final committeeAnomaliesProvider = FutureProvider.autoDispose<List<AnomalyReport>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(anomalyRepositoryProvider).byCommittee(committeeId);
+});
+
+/// Número de anomalías PENDIENTES (para el contador rojo del staff).
+final pendingAnomaliesCountProvider = Provider.autoDispose<int>((ref) {
+  return ref.watch(committeeAnomaliesProvider).maybeWhen(
+        data: (list) => list.where((a) => !a.isAttended).length,
+        orElse: () => 0,
+      );
+});
+
+/// Acuses de lectura de un aviso (quién se dio por enterado). Vista del tesorero/vocal.
+final announcementReadsProvider = FutureProvider.autoDispose
+    .family<List<NotificationReceipt>, ({String committeeId, String announcementId})>((ref, args) async {
+  return ref.watch(notificationRepositoryProvider).announcementReads(
+        committeeId: args.committeeId,
+        announcementId: args.announcementId,
+      );
+});
+
+/// Ids de los avisos que el usuario en sesión ya marcó como vistos.
+final myAnnouncementReadIdsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  final user = ref.watch(sessionProvider);
+  if (user == null) return <String>{};
+  return ref.watch(announcementRepositoryProvider).readAnnouncementIds(user.id);
+});
+
+/// Anomalías que reportó el vecino en sesión (su listado, con estado). Bajo RLS
+/// un vecino solo ve las suyas; aun así filtramos por su ficha por seguridad.
+final myReportedAnomaliesProvider = FutureProvider.autoDispose<List<AnomalyReport>>((ref) async {
+  final member = await ref.watch(previewMemberProvider.future);
+  if (member == null) return const [];
+  final all = await ref.watch(committeeAnomaliesProvider.future);
+  return all.where((a) => a.memberId == member.id).toList();
+});

@@ -1,0 +1,362 @@
+import 'dart:typed_data';
+
+import '../../models/app_user.dart';
+import '../../models/committee.dart';
+import '../../models/member.dart';
+import '../../models/payment.dart';
+import '../../models/expense.dart';
+import '../../models/receipt.dart';
+import '../../models/announcement.dart';
+import '../../models/app_notification.dart';
+import '../../models/anomaly_report.dart';
+import '../../models/tariff_change.dart';
+import '../../models/enums.dart';
+import '../repositories/repositories.dart';
+import 'mock_store.dart';
+
+/// Implementaciones de los repositorios respaldadas por [MockStore] (memoria).
+///
+/// NO usar en producción: los datos se pierden al cerrar la app y no hay
+/// validación real de PIN. Es el andamiaje para construir la UI antes de
+/// integrar Supabase.
+
+class InMemoryAuthRepository implements AuthRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<AppUser?> currentUser() async => _store.demoAdmin;
+
+  @override
+  Future<AppUser> signIn({required String email, required String password}) async {
+    // Mock: ignora credenciales y entra como el tesorero de ejemplo.
+    return _store.demoAdmin;
+  }
+
+  @override
+  Future<AppUser> signUp({
+    required String email,
+    required String password,
+    required String name,
+    UserRole role = UserRole.admin,
+  }) async {
+    // Mock: entra como el tesorero de ejemplo (datos de demo ya sembrados).
+    return _store.demoAdmin;
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<AppUser> updateProfile({
+    required String userId,
+    String? name,
+    String? email,
+    String? photoUrl,
+  }) async {
+    // Mock: devuelve el usuario de demo con los campos actualizados.
+    return _store.demoAdmin.copyWith(name: name, email: email, photoUrl: photoUrl);
+  }
+
+  @override
+  Future<String> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    // Mock: no hay Storage; regresa una URL ficticia (la UI igual la muestra).
+    return 'https://example.com/avatars/$userId.$fileExt';
+  }
+
+  @override
+  Future<void> setActiveCommittee({required String userId, required String committeeId}) async {
+    // Mock: el comité activo vive en la sesión en memoria; nada que persistir.
+  }
+
+  @override
+  Future<InviteAccountResult> inviteMemberAccount({
+    required String committeeId,
+    required String name,
+    required String email,
+  }) async {
+    // Mock: no hay backend; devuelve una contraseña de ejemplo para la ficha demo.
+    return const InviteAccountResult(tempPassword: 'DEMO1234', emailed: false);
+  }
+
+  @override
+  Future<void> sendPasswordResetCode({required String email}) async {
+    // Mock: no envía correo real.
+  }
+
+  @override
+  Future<void> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    // Mock: valida solo que el código tenga 6 dígitos, para poder probar la UI.
+    if (code.trim().length != 6) {
+      throw StateError('Código inválido');
+    }
+  }
+}
+
+class InMemoryCommitteeRepository implements CommitteeRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Committee>> committeesForUser(String userId) async =>
+      _store.committees.where((c) => c.adminId == userId).toList();
+
+  @override
+  Future<List<Committee>> all() async => List.unmodifiable(_store.committees);
+
+  @override
+  Future<Committee?> byId(String committeeId) async =>
+      _store.committees.where((c) => c.id == committeeId).firstOrNull;
+
+  @override
+  Future<Committee> create(Committee committee) async {
+    _store.committees.add(committee);
+    return committee;
+  }
+
+  @override
+  Future<Committee> update(Committee committee) async {
+    final i = _store.committees.indexWhere((c) => c.id == committee.id);
+    if (i != -1) _store.committees[i] = committee;
+    return committee;
+  }
+
+  @override
+  Future<Committee> changeTariff({
+    required Committee committee,
+    required double newAmount,
+    required BillingFrequency frequency,
+    required String byUserId,
+    String? reason,
+  }) async {
+    _store.tariffHistory.add(TariffChange(
+      id: 't-${DateTime.now().microsecondsSinceEpoch}',
+      committeeId: committee.id,
+      oldAmount: committee.tariffAmount,
+      newAmount: newAmount,
+      changedById: byUserId,
+      reason: reason,
+      changedAt: DateTime.now(),
+    ));
+    final updated = committee.copyWith(tariffAmount: newAmount, billingFrequency: frequency);
+    final i = _store.committees.indexWhere((c) => c.id == committee.id);
+    if (i != -1) _store.committees[i] = updated;
+    return updated;
+  }
+
+  @override
+  Future<List<TariffChange>> tariffHistory(String committeeId) async => _store.tariffHistory
+      .where((t) => t.committeeId == committeeId)
+      .toList()
+    ..sort((a, b) => (b.changedAt ?? DateTime(0)).compareTo(a.changedAt ?? DateTime(0)));
+}
+
+class InMemoryMemberRepository implements MemberRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Member>> byCommittee(String committeeId) async =>
+      _store.members.where((m) => m.committeeId == committeeId).toList()
+        ..sort((a, b) => a.serviceNumber.compareTo(b.serviceNumber));
+
+  @override
+  Future<Member> add(Member member) async {
+    _store.members.add(member);
+    return member;
+  }
+
+  @override
+  Future<Member> update(Member member) async {
+    final i = _store.members.indexWhere((m) => m.id == member.id);
+    if (i != -1) _store.members[i] = member;
+    return member;
+  }
+}
+
+class InMemoryPaymentRepository implements PaymentRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Payment>> byCommittee(String committeeId, {String? monthCovered}) async =>
+      _store.payments
+          .where((p) =>
+              p.committeeId == committeeId &&
+              (monthCovered == null || p.monthCovered == monthCovered))
+          .toList();
+
+  @override
+  Future<List<Payment>> byMember(String memberId) async =>
+      _store.payments.where((p) => p.memberId == memberId).toList();
+
+  @override
+  Future<List<Payment>> all() async => _store.payments.toList()
+    ..sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
+
+  @override
+  Future<Payment> register(Payment payment) async {
+    _store.payments.add(payment);
+    return payment;
+  }
+
+  @override
+  Future<Payment> cancel({
+    required String paymentId,
+    required String reason,
+    required String byUserId,
+  }) async {
+    final i = _store.payments.indexWhere((p) => p.id == paymentId);
+    if (i == -1) throw StateError('Pago no encontrado');
+    final cancelled = _store.payments[i].cancel(reason: reason, byUserId: byUserId);
+    _store.payments[i] = cancelled;
+    return cancelled;
+  }
+}
+
+class InMemoryReceiptRepository implements ReceiptRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Receipt>> byMember(String memberId) async =>
+      _store.receipts.where((r) => r.memberId == memberId).toList();
+
+  @override
+  Future<Receipt?> byPayment(String paymentId) async =>
+      _store.receipts.where((r) => r.paymentId == paymentId).firstOrNull;
+
+  @override
+  Future<Receipt> create(Receipt receipt) async {
+    _store.receipts.add(receipt);
+    return receipt;
+  }
+
+  @override
+  Future<Receipt> acknowledge({required String receiptId, required String byUserId}) async {
+    final i = _store.receipts.indexWhere((r) => r.id == receiptId);
+    if (i == -1) throw StateError('Recibo no encontrado');
+    final acked = _store.receipts[i].acknowledge(byUserId: byUserId);
+    _store.receipts[i] = acked;
+
+    // Notifica al tesorero que emitió el recibo (flujo de acuse recibido).
+    _store.notifications.add(AppNotification(
+      id: 'n-${DateTime.now().microsecondsSinceEpoch}',
+      userId: acked.issuedByAdminId,
+      type: NotificationType.receiptAcknowledged,
+      title: 'Recibo confirmado',
+      description: 'Un vecino confirmó la recepción de su recibo.',
+      data: {'receipt_id': acked.id},
+      createdAt: DateTime.now(),
+    ));
+    return acked;
+  }
+}
+
+class InMemoryExpenseRepository implements ExpenseRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Expense>> byCommittee(String committeeId) async => _store.expenses
+      .where((e) => e.committeeId == committeeId)
+      .toList()
+    ..sort((a, b) => b.expenseDate.compareTo(a.expenseDate));
+
+  @override
+  Future<Expense> add(Expense expense) async {
+    _store.expenses.add(expense);
+    return expense;
+  }
+}
+
+class InMemoryAnnouncementRepository implements AnnouncementRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<Announcement>> byCommittee(String committeeId) async => _store.announcements
+      .where((a) => a.committeeId == committeeId && a.isVisible)
+      .toList()
+    ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+
+  @override
+  Future<Announcement> create(Announcement announcement) async {
+    _store.announcements.add(announcement);
+    return announcement;
+  }
+
+  @override
+  Future<void> markRead({
+    required String announcementId,
+    required String committeeId,
+    required String userId,
+  }) async {
+    _store.announcementReadIds.add(announcementId);
+  }
+
+  @override
+  Future<Set<String>> readAnnouncementIds(String userId) async =>
+      Set<String>.from(_store.announcementReadIds);
+}
+
+class InMemoryNotificationRepository implements NotificationRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<List<AppNotification>> forUser(String userId) async => _store.notifications
+      .where((n) => n.userId == userId)
+      .toList()
+    ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+
+  @override
+  Future<AppNotification> create(AppNotification notification) async {
+    _store.notifications.add(notification);
+    return notification;
+  }
+
+  @override
+  Future<AppNotification> markRead(String notificationId) async {
+    final i = _store.notifications.indexWhere((n) => n.id == notificationId);
+    if (i == -1) throw StateError('Notificación no encontrada');
+    final read = _store.notifications[i].markRead();
+    _store.notifications[i] = read;
+    return read;
+  }
+
+  @override
+  Future<List<NotificationReceipt>> announcementReads({
+    required String committeeId,
+    required String announcementId,
+  }) async =>
+      const []; // El fan-out de avisos vive en el backend; en mock no aplica.
+}
+
+class InMemoryAnomalyRepository implements AnomalyRepository {
+  final MockStore _store = MockStore.instance;
+
+  @override
+  Future<AnomalyReport> report(AnomalyReport anomaly) async {
+    _store.anomalies.add(anomaly);
+    return anomaly;
+  }
+
+  @override
+  Future<List<AnomalyReport>> byCommittee(String committeeId) async =>
+      _store.anomalies.where((a) => a.committeeId == committeeId).toList()
+        ..sort((a, b) {
+          // Pendientes primero; dentro, más recientes arriba.
+          if (a.isAttended != b.isAttended) return a.isAttended ? 1 : -1;
+          return (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
+        });
+
+  @override
+  Future<AnomalyReport> markAttended({required String anomalyId, required String byUserId}) async {
+    final i = _store.anomalies.indexWhere((a) => a.id == anomalyId);
+    if (i == -1) throw StateError('Anomalía no encontrada');
+    final attended = _store.anomalies[i].attend(byUserId: byUserId);
+    _store.anomalies[i] = attended;
+    return attended;
+  }
+}

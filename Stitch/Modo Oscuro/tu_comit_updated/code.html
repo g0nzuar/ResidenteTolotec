@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Onboarding AguaAdmin - Crear Comité</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                "primary": "#00b8d4",
+                "on-primary": "#000000",
+                "primary-container": "#004e5a",
+                "on-primary-container": "#b2f0f8",
+                "secondary": "#496367",
+                "on-secondary": "#ffffff",
+                "secondary-container": "#2d4a4e",
+                "on-secondary-container": "#cbe8ec",
+                "tertiary": "#4d616c",
+                "on-tertiary": "#ffffff",
+                "background": "#121414",
+                "on-background": "#e2e2e2",
+                "surface": "#121414",
+                "on-surface": "#e2e2e2",
+                "surface-variant": "#3f484a",
+                "on-surface-variant": "#bfc8ca",
+                "outline": "#899294",
+                "outline-variant": "#3f484a",
+                "surface-container-lowest": "#0d0f0f",
+                "surface-container-low": "#1a1c1c",
+                "surface-container": "#1e2020",
+                "surface-container-high": "#282a2a",
+                "surface-container-highest": "#333535",
+                "error": "#ffb4ab",
+                "on-error": "#690005"
+            },
+            "borderRadius": {
+                "DEFAULT": "0.5rem",
+                "lg": "0.5rem",
+                "xl": "1rem",
+                "full": "9999px"
+            },
+            "spacing": {
+                "touch-target-min": "56px",
+                "unit": "8px",
+                "container-padding": "20px",
+                "stack-gap-sm": "12px",
+                "gutter": "16px",
+                "stack-gap-md": "24px"
+            },
+            "fontFamily": {
+                "sans": ["Manrope", "sans-serif"],
+                "display-lg": ["Manrope"],
+                "headline-md": ["Manrope"],
+                "headline-lg": ["Manrope"],
+                "headline-lg-mobile": ["Manrope"],
+                "body-lg": ["Manrope"],
+                "body-md": ["Manrope"],
+                "label-lg": ["Manrope"]
+            },
+            "fontSize": {
+                "display-lg": ["32px", {"lineHeight": "40px", "fontWeight": "800"}],
+                "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                "headline-lg-mobile": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                "body-md": ["17px", {"lineHeight": "26px", "fontWeight": "400"}],
+                "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        body {
+            background-color: #121414;
+            color: #e2e2e2;
+        }
+        .form-glow {
+            box-shadow: 0 0 20px rgba(0, 184, 212, 0.05);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col items-center">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant flex items-center justify-between px-container-padding h-touch-target-min w-full max-w-[720px] mx-auto">
+<div class="flex items-center gap-3">
+<img alt="AguaAdmin Logo" class="w-8 h-8 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEoBt0jecthda_RV5W7IyFZ6jZcIz9dmnycl53zeoJWh0olfqbgQY1Pqpp6vsWUpWR5IHbhZXKHWJvs35_vT7GcS6WLnVyhoZRF5J_8artCElTg4xlYquViro_m5GLKsmVv3Dr9Q6YOGmmU5aLlqVMhQM1KEQgiQQAo_cTeSKm86q7LlXNyj6IkVHzmAOCezrdZnRWlfN3tL8Au6VBc_naTgnnC4t5ublGAOBzNUXP__07zNxMpC5dYdUh7kSibogFaTTlMhzat8k"/>
+<span class="font-display-lg text-2xl font-extrabold text-primary tracking-tight">AguaAdmin</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors p-2 rounded-full">settings</button>
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden flex items-center justify-center border border-outline-variant">
+<img alt="User Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6dNmWNAWUlsVEKEH0KP25PfvIGgFpWTCFrCNWcsfgMdQGt3mw0cVhqxagJtWtLdiUBKwiaPookjrFzck9rvbGVJZcGRAU73ZmNFrKzGoLgS7sj32d_n2OM8F7tr5bpyUuILnM_1HWVWGj75GtbA2mGwmaBd4K5ieJm3A86pqxEvs6diuUZMzGb1fo7hMP-Ekp3huLEaOohYhiKUVwp00F2-vK7BKN0djsIrhBXyUoUB27PRLuPYxn4zezFOJ98bo6MIj5NLVDqRg"/>
+</div>
+</div>
+</header>
+<!-- Progress Bar Section -->
+<div class="w-full max-w-[720px] px-container-padding mt-stack-gap-md">
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-end">
+<span class="font-label-lg text-sm text-primary font-bold uppercase tracking-widest">Paso 1 de 3</span>
+<span class="font-label-lg text-sm text-on-surface-variant">Configuración Inicial</span>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary w-1/3 rounded-full transition-all duration-700 ease-out shadow-[0_0_8px_rgba(0,184,212,0.5)]"></div>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="w-full max-w-[720px] px-container-padding py-stack-gap-md flex-grow">
+<!-- Header Section -->
+<section class="mb-stack-gap-md">
+<h1 class="font-headline-lg text-3xl text-on-surface mb-3 tracking-tight">Crear nuevo comité</h1>
+<p class="font-body-md text-on-surface-variant leading-relaxed">Configure los datos básicos para comenzar a gestionar el agua de su comunidad con precisión y transparencia.</p>
+</section>
+<!-- Form Card -->
+<form class="bg-surface-container rounded-xl p-6 form-glow border border-outline-variant flex flex-col gap-6" id="onboarding-form">
+<!-- Campo: Nombre del Comité -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-sm text-on-surface-variant" for="committee_name">Nombre del comité</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">corporate_fare</span>
+<input class="w-full h-14 pl-12 pr-4 bg-surface-container-high border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md text-on-surface placeholder:text-outline/50 outline-none" id="committee_name" name="committee_name" placeholder="Ej. Los Pinos" required="" type="text"/>
+</div>
+</div>
+<!-- Campo: Colonia -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-sm text-on-surface-variant" for="neighborhood">Colonia o Localidad</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">location_on</span>
+<input class="w-full h-14 pl-12 pr-4 bg-surface-container-high border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md text-on-surface placeholder:text-outline/50 outline-none" id="neighborhood" name="neighborhood" placeholder="Nombre de la zona" required="" type="text"/>
+</div>
+</div>
+<!-- Grid: Tarifa y Periodicidad -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-gap-sm">
+<!-- Tarifa -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-sm text-on-surface-variant" for="rate">Tarifa mensual ($)</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">payments</span>
+<input class="w-full h-14 pl-12 pr-4 bg-surface-container-high border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md text-on-surface placeholder:text-outline/50 outline-none" id="rate" name="rate" placeholder="0.00" required="" type="number"/>
+</div>
+</div>
+<!-- Periodicidad -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-sm text-on-surface-variant" for="frequency">Periodicidad de cobro</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">event_repeat</span>
+<select class="w-full h-14 pl-12 pr-10 bg-surface-container-high border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary appearance-none transition-all font-body-md text-on-surface outline-none" id="frequency" name="frequency">
+<option value="monthly">Mensual</option>
+<option value="bimonthly">Bimestral</option>
+</select>
+<span class="material-symbols-outlined absolute right-4 pointer-events-none text-outline">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Informational Note -->
+<div class="flex gap-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
+<span class="material-symbols-outlined text-primary text-xl">info</span>
+<p class="text-sm text-on-surface-variant font-medium leading-tight">
+                Estos datos se utilizarán para generar los recibos automáticos de cada vecino. Podrá editarlos más tarde en la configuración.
+            </p>
+</div>
+<!-- CTA Button -->
+<button class="mt-4 w-full h-14 bg-primary text-on-primary rounded-lg font-bold text-lg flex items-center justify-center gap-2 active:scale-95 hover:brightness-110 transition-all shadow-[0_4px_15px_rgba(0,184,212,0.3)]" type="submit">
+<span>Siguiente</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</form>
+<!-- Secondary Decoration -->
+<div class="mt-10 grid grid-cols-2 gap-4">
+<div class="p-4 bg-surface-container-low rounded-xl border border-outline-variant flex flex-col gap-3">
+<div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">security</span>
+</div>
+<div>
+<h3 class="font-bold text-on-surface text-sm">Seguro</h3>
+<p class="text-xs text-on-surface-variant mt-1 leading-relaxed">Datos encriptados bajo estándares de seguridad avanzados.</p>
+</div>
+</div>
+<div class="p-4 bg-surface-container-low rounded-xl border border-outline-variant flex flex-col gap-3">
+<div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">verified</span>
+</div>
+<div>
+<h3 class="font-bold text-on-surface text-sm">Oficial</h3>
+<p class="text-xs text-on-surface-variant mt-1 leading-relaxed">Formatos de recibo válidos para su comunidad.</p>
+</div>
+</div>
+</div>
+</main>
+<footer class="h-20 w-full"></footer>
+<script>
+    // Theme-specific interactions
+    const inputs = document.querySelectorAll('input, select');
+    inputs.forEach(input => {
+        input.addEventListener('focus', () => {
+            const icon = input.parentElement.querySelector('.material-symbols-outlined');
+            if (icon) icon.classList.add('text-primary');
+        });
+        input.addEventListener('blur', () => {
+            const icon = input.parentElement.querySelector('.material-symbols-outlined');
+            if (icon) icon.classList.remove('text-primary');
+        });
+    });
+
+    document.getElementById('onboarding-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const originalContent = btn.innerHTML;
+        btn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span> Procesando...';
+        btn.disabled = true;
+
+        setTimeout(() => {
+            alert('¡Configuración guardada! Procediendo al registro de vecinos.');
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+        }, 1200);
+    });
+</script>
+</body></html>

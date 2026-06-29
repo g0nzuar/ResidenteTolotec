@@ -1,0 +1,155 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../models/app_user.dart';
+import '../../models/enums.dart';
+import '../repositories/repositories.dart';
+
+/// AuthRepository real contra Supabase Auth (correo + contraseña).
+///
+/// La identidad la maneja Supabase (`auth.users`); el perfil con rol/foto vive
+/// en `public.users` (mismo `user_id` = `auth.uid()`), creado por un trigger al
+/// registrarse. Ver migración `006_auth_linkage_and_rls`.
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._client);
+  final SupabaseClient _client;
+
+  Future<AppUser> _profileFor(User authUser) async {
+    final row = await _client.from('users').select().eq('user_id', authUser.id).maybeSingle();
+    if (row != null) return AppUser.fromJson(row);
+    // Aún sin fila de perfil (trigger pendiente): arma uno mínimo desde el auth.
+    final meta = authUser.userMetadata ?? const {};
+    return AppUser(
+      id: authUser.id,
+      phone: '',
+      name: (meta['name'] as String?) ?? authUser.email ?? '',
+      email: authUser.email,
+      roleDefault: UserRole.fromValue((meta['role_default'] as String?) ?? 'admin'),
+    );
+  }
+
+  @override
+  Future<AppUser?> currentUser() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    return _profileFor(user);
+  }
+
+  @override
+  Future<AppUser> signIn({required String email, required String password}) async {
+    final res = await _client.auth.signInWithPassword(email: email, password: password);
+    final user = res.user;
+    if (user == null) throw StateError('No se pudo iniciar sesión');
+    return _profileFor(user);
+  }
+
+  @override
+  Future<AppUser> signUp({
+    required String email,
+    required String password,
+    required String name,
+    UserRole role = UserRole.admin,
+  }) async {
+    final res = await _client.auth.signUp(
+      email: email,
+      password: password,
+      data: {'name': name, 'role_default': role.value},
+    );
+    final user = res.user;
+    if (user == null) throw StateError('No se pudo crear la cuenta');
+    // Si "Confirm email" está activo, signUp NO devuelve sesión: el usuario debe
+    // confirmar su correo antes de entrar. Sin sesión no hay JWT y el RLS
+    // bloquearía todo, así que avisamos en vez de simular que entró.
+    if (res.session == null) throw const EmailConfirmationRequired();
+    return _profileFor(user);
+  }
+
+  @override
+  Future<void> logout() => _client.auth.signOut();
+
+  @override
+  Future<AppUser> updateProfile({
+    required String userId,
+    String? name,
+    String? email,
+    String? photoUrl,
+  }) async {
+    final patch = <String, dynamic>{
+      'name': ?name,
+      'email': ?email,
+      'photo_url': ?photoUrl,
+    };
+    final row = await _client.from('users').update(patch).eq('user_id', userId).select().single();
+    return AppUser.fromJson(row);
+  }
+
+  @override
+  Future<String> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    // Carpeta = userId (lo exige el RLS de Storage). upsert para reemplazar.
+    final path = '$userId/avatar.$fileExt';
+    final contentType = fileExt == 'png' ? 'image/png' : 'image/jpeg';
+    await _client.storage.from('avatars').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(upsert: true, contentType: contentType),
+        );
+    // URL pública con cache-buster para que se refresque tras reemplazar.
+    final url = _client.storage.from('avatars').getPublicUrl(path);
+    return '$url?v=${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  @override
+  Future<void> setActiveCommittee({required String userId, required String committeeId}) async {
+    await _client.from('users').update({'active_committee_id': committeeId}).eq('user_id', userId);
+  }
+
+  @override
+  Future<InviteAccountResult> inviteMemberAccount({
+    required String committeeId,
+    required String name,
+    required String email,
+  }) async {
+    final res = await _client.functions.invoke('invite-member', body: {
+      'committeeId': committeeId,
+      'name': name,
+      'email': email,
+    });
+    final data = res.data;
+    if (data is Map && data['error'] != null) {
+      throw StateError(data['error'].toString());
+    }
+    if (data is! Map) return const InviteAccountResult();
+    return InviteAccountResult(
+      tempPassword: data['tempPassword'] as String?,
+      emailed: data['emailed'] as bool? ?? false,
+      alreadyExisted: data['alreadyExisted'] as bool? ?? false,
+    );
+  }
+
+  @override
+  Future<void> sendPasswordResetCode({required String email}) async {
+    // Envía el correo de recuperación; con la plantilla configurada incluye el
+    // código de 6 dígitos (OTP) en vez de un enlace.
+    await _client.auth.resetPasswordForEmail(email.trim());
+  }
+
+  @override
+  Future<void> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    // Verifica el código (crea sesión temporal) y fija la nueva contraseña.
+    await _client.auth.verifyOTP(
+      type: OtpType.recovery,
+      email: email.trim(),
+      token: code.trim(),
+    );
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+}

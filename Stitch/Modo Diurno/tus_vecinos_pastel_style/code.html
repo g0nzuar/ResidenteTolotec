@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>AguaAdmin - Tus Vecinos</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "error": "#ba1a1a",
+                    "on-primary-fixed-variant": "#00504a",
+                    "secondary-fixed-dim": "#bcc7de",
+                    "surface-container-low": "#f3f4f5",
+                    "surface-container-high": "#e6e8ea",
+                    "surface-container-highest": "#e0e3e5",
+                    "on-background": "#191c1e",
+                    "inverse-on-surface": "#eff1f3",
+                    "surface-dim": "#d9dadb",
+                    "outline": "#6e7977",
+                    "tertiary-fixed-dim": "#4ae176",
+                    "on-secondary": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "secondary-container": "#d5e0f8",
+                    "on-error-container": "#93000a",
+                    "on-secondary-container": "#586377",
+                    "on-secondary-fixed-variant": "#3c475a",
+                    "surface": "#f8f9fa",
+                    "tertiary-fixed": "#6bff8f",
+                    "primary": "#005c55",
+                    "on-error": "#ffffff",
+                    "on-surface-variant": "#3e4947",
+                    "on-tertiary-fixed": "#002109",
+                    "surface-tint": "#006a63",
+                    "on-secondary-fixed": "#111c2d",
+                    "surface-bright": "#f8f9fa",
+                    "tertiary-container": "#007a35",
+                    "inverse-primary": "#80d5cb",
+                    "surface-container": "#eceef0",
+                    "surface-variant": "#e0e3e5",
+                    "tertiary": "#005e27",
+                    "on-tertiary": "#ffffff",
+                    "on-tertiary-container": "#a1ffaf",
+                    "primary-fixed": "#9cf2e8",
+                    "on-primary-fixed": "#00201d",
+                    "on-tertiary-fixed-variant": "#005321",
+                    "error-container": "#ffdad6",
+                    "secondary": "#545f73",
+                    "on-primary-container": "#a3faef",
+                    "on-surface": "#191c1e",
+                    "primary-container": "#0f766e",
+                    "secondary-fixed": "#d8e3fb",
+                    "inverse-surface": "#2d3133",
+                    "primary-fixed-dim": "#80d5cb",
+                    "surface-container-lowest": "#ffffff",
+                    "background": "#f8f9fa",
+                    "outline-variant": "#bdc9c6"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "touch-target-min": "56px",
+                    "unit": "8px",
+                    "container-padding": "20px",
+                    "stack-gap-sm": "12px",
+                    "gutter": "16px",
+                    "stack-gap-md": "24px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "body-lg": ["Plus Jakarta Sans"],
+                    "body-md": ["Plus Jakarta Sans"],
+                    "label-lg": ["Plus Jakarta Sans"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["17px", {"lineHeight": "26px", "fontWeight": "400"}],
+                    "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8f9fa;
+            color: #191c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .active-tab {
+            border-bottom: 3px solid #005c55;
+            color: #005c55;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-40 bg-surface border-b border-outline-variant shadow-sm">
+<div class="flex items-center justify-between px-container-padding h-touch-target-min w-full max-w-720px mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center overflow-hidden border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a friendly community manager for a water administration app, Mexican ethnicity, wearing a professional polo shirt, clear bright lighting with a clean office background, high resolution photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1fXJmVB0jfEc8dhV1t-f0cRakNGbZz85rW4lH5_c3WqHdQS_gmONZFkZN8NfPeFph01gJMFbP_Hjq7tbbRneTxcTsXGQfF6L9eQRwBNUCM5G_Uikthv7aCYxIg0Y23ng2Lw2LrBagPuUnOGw_hyhXHbjA4Khr9Kx7YSzQZsh5RQfZIsslWxRafSBvlakHvqBBWUxGESelmvqkXCofCEvjbC6Y63O1C-ego-pyVKXZXi1BFP0uTxwaXUOLijNIB6R7J-JSTZzVHPg"/>
+</div>
+<h1 class="font-display-lg text-display-lg text-primary">AguaAdmin</h1>
+</div>
+<button class="material-symbols-outlined text-primary p-2 hover:bg-surface-container-high transition-colors active:scale-95 duration-150 rounded-full" data-icon="settings">settings</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[720px] mx-auto px-container-padding pb-32">
+<!-- Search Section -->
+<section class="mt-stack-gap-md">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full h-touch-target-min pl-12 pr-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md shadow-sm outline-none transition-all" placeholder="Buscar vecino o dirección..." type="text"/>
+</div>
+</section>
+<!-- Tabs Section -->
+<nav class="mt-stack-gap-md flex border-b border-outline-variant">
+<button class="flex-1 py-4 font-label-lg text-label-lg active-tab transition-colors duration-200 text-center" id="tab-deben" onclick="switchTab('deben')">
+                Deben
+            </button>
+<button class="flex-1 py-4 font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200 text-center" id="tab-alcorriente" onclick="switchTab('alcorriente')">
+                Al corriente
+            </button>
+</nav>
+<!-- Neighbors List (Deben) -->
+<div class="mt-stack-gap-md flex flex-col gap-3" id="list-deben">
+<!-- Neighbor Card 1 -->
+<div class="bg-red-50 p-4 rounded-lg shadow-sm border border-red-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center border border-red-200">
+<span class="text-red-900 font-bold">JP</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Juan Pérez</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px] font-bold" data-icon="warning">warning</span>
+                            Debe 3 meses - $450
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-red-300" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 2 -->
+<div class="bg-orange-50 p-4 rounded-lg shadow-sm border border-orange-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center border border-orange-200">
+<span class="text-orange-900 font-bold">RH</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Ricardo Hernández</p>
+<p class="font-body-md text-body-md text-orange-700 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px] font-bold" data-icon="warning">warning</span>
+                            Debe 2 meses - $300
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-orange-300" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 3 -->
+<div class="bg-red-50 p-4 rounded-lg shadow-sm border border-red-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center border border-red-200">
+<span class="text-red-900 font-bold">AL</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Ana Lucía Méndez</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px] font-bold" data-icon="warning">warning</span>
+                            Debe 5 meses - $750
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-red-300" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 4 -->
+<div class="bg-amber-50 p-4 rounded-lg shadow-sm border border-amber-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center border border-amber-200">
+<span class="text-amber-900 font-bold">FM</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Francisco Martínez</p>
+<p class="font-body-md text-body-md text-amber-700 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px] font-bold" data-icon="warning">warning</span>
+                            Debe 1 mes - $150
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-amber-300" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Neighbors List (Al corriente) - Hidden by default -->
+<div class="mt-stack-gap-md flex flex-col gap-3 hidden" id="list-alcorriente">
+<!-- Neighbor Card 5 -->
+<div class="bg-emerald-50 p-4 rounded-lg shadow-sm border border-emerald-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center border border-emerald-200">
+<span class="text-emerald-900 font-bold">MG</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">María García</p>
+<p class="font-body-md text-body-md text-emerald-700 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle">check_circle</span>
+                            Pagado hasta Octubre
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-emerald-300" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 6 -->
+<div class="bg-emerald-50 p-4 rounded-lg shadow-sm border border-emerald-100 flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center border border-emerald-200">
+<span class="text-emerald-900 font-bold">SR</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Sofía Ramírez</p>
+<p class="font-body-md text-body-md text-emerald-700 flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle">check_circle</span>
+                            Pagado hasta Octubre
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-emerald-300" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant shadow-lg">
+<div class="flex justify-around items-center h-[80px] w-full px-2 pb-safe max-w-[720px] mx-auto">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-lg text-label-lg mt-1">Home</span>
+</a>
+<!-- Neighbors (Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg px-6 py-1 active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-lg text-label-lg mt-1">Neighbors</span>
+</a>
+<!-- Reports -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="assessment">assessment</span>
+<span class="font-label-lg text-label-lg mt-1">Reports</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-lg text-label-lg mt-1">Profile</span>
+</a>
+</div>
+</nav>
+<script>
+        function switchTab(tab) {
+            const listDeben = document.getElementById('list-deben');
+            const listAlCorriente = document.getElementById('list-alcorriente');
+            const btnDeben = document.getElementById('tab-deben');
+            const btnAlCorriente = document.getElementById('tab-alcorriente');
+
+            if (tab === 'deben') {
+                listDeben.classList.remove('hidden');
+                listAlCorriente.classList.add('hidden');
+                btnDeben.classList.add('active-tab');
+                btnDeben.classList.remove('text-on-surface-variant');
+                btnAlCorriente.classList.remove('active-tab');
+                btnAlCorriente.classList.add('text-on-surface-variant');
+            } else {
+                listDeben.classList.add('hidden');
+                listAlCorriente.classList.remove('hidden');
+                btnAlCorriente.classList.add('active-tab');
+                btnAlCorriente.classList.remove('text-on-surface-variant');
+                btnDeben.classList.remove('active-tab');
+                btnDeben.classList.add('text-on-surface-variant');
+            }
+        }
+    </script>
+</body></html>

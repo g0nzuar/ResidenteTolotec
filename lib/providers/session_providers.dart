@@ -1,0 +1,117 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/app_user.dart';
+import '../models/committee.dart';
+import '../models/enums.dart';
+import 'lock_providers.dart';
+import 'repository_providers.dart';
+
+/// Usuario en sesión (null = no autenticado). El router escucha este estado
+/// para redirigir entre el stack de auth y la app principal por rol.
+class SessionNotifier extends Notifier<AppUser?> {
+  @override
+  AppUser? build() => null;
+
+  /// Carga la sesión existente al arrancar (splash). En modo mock devuelve el
+  /// tesorero de ejemplo, por lo que la app abre directo en su dashboard.
+  Future<void> restore() async {
+    state = await ref.read(authRepositoryProvider).currentUser();
+  }
+
+  Future<void> signIn({required String email, required String password}) async {
+    state = await ref.read(authRepositoryProvider).signIn(email: email, password: password);
+  }
+
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String name,
+    UserRole role = UserRole.admin,
+  }) async {
+    state = await ref
+        .read(authRepositoryProvider)
+        .signUp(email: email, password: password, name: name, role: role);
+  }
+
+  Future<void> logout() async {
+    await ref.read(authRepositoryProvider).logout();
+    // Quita el desbloqueo local: otro usuario en este teléfono no debe heredar el PIN.
+    await ref.read(localAuthServiceProvider).clear();
+    ref.read(lockProvider.notifier).unlock();
+    state = null;
+  }
+
+  /// Actualiza datos del perfil del usuario en sesión (nombre, foto, etc.) y los
+  /// persiste (en Supabase, tabla `users`).
+  Future<void> updateProfile({String? name, String? email, String? photoUrl}) async {
+    final u = state;
+    if (u == null) return;
+    final updated = await ref.read(authRepositoryProvider).updateProfile(
+          userId: u.id,
+          name: name,
+          email: email,
+          photoUrl: photoUrl,
+        );
+    // El comité activo se gestiona aparte; conservar el local si lo había.
+    state = updated.copyWith(activeCommitteeId: u.activeCommitteeId ?? updated.activeCommitteeId);
+  }
+
+  /// Sube la foto de perfil, la persiste en el perfil y actualiza la sesión.
+  Future<void> uploadAvatar({required Uint8List bytes, required String fileExt}) async {
+    final u = state;
+    if (u == null) return;
+    final url = await ref.read(authRepositoryProvider).uploadAvatar(
+          userId: u.id,
+          bytes: bytes,
+          fileExt: fileExt,
+        );
+    await updateProfile(photoUrl: url);
+  }
+
+  /// Cambia el comité activo (multi-tenant: el tesorero puede tener varios) y lo
+  /// persiste para que sobreviva al reinicio (no volver al onboarding).
+  Future<void> setActiveCommittee(String committeeId) async {
+    final u = state;
+    if (u == null) return;
+    state = u.copyWith(activeCommitteeId: committeeId);
+    await ref.read(authRepositoryProvider).setActiveCommittee(userId: u.id, committeeId: committeeId);
+  }
+
+  /// DEMO: cambia el rol de la sesión actual para previsualizar la app como
+  /// vocal/vecino/super sin crear cuentas distintas. Solo para la versión mock.
+  void previewRole(UserRole role, {bool superUser = false}) {
+    final u = state;
+    if (u == null) return;
+    state = AppUser(
+      id: u.id,
+      phone: u.phone,
+      name: u.name,
+      email: u.email,
+      photoUrl: u.photoUrl,
+      roleDefault: superUser ? UserRole.admin : role,
+      activeCommitteeId: u.activeCommitteeId,
+      isSuperUser: superUser,
+      createdAt: u.createdAt,
+      lastLogin: u.lastLogin,
+    );
+  }
+}
+
+final sessionProvider =
+    NotifierProvider<SessionNotifier, AppUser?>(SessionNotifier.new);
+
+/// Rol efectivo del usuario en sesión, usado para enrutar y mostrar pantallas.
+final currentRoleProvider = Provider<UserRole?>((ref) {
+  final user = ref.watch(sessionProvider);
+  return user?.roleDefault;
+});
+
+/// Comité activo del usuario en sesión (multi-tenant).
+final activeCommitteeProvider = FutureProvider<Committee?>((ref) async {
+  final user = ref.watch(sessionProvider);
+  final committeeId = user?.activeCommitteeId;
+  if (committeeId == null) return null;
+  return ref.watch(committeeRepositoryProvider).byId(committeeId);
+});

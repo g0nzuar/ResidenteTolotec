@@ -1,0 +1,319 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../models/member.dart';
+import '../../models/receipt.dart';
+import '../../providers/data_providers.dart';
+import '../../providers/realtime_providers.dart';
+import '../../providers/repository_providers.dart';
+import '../../providers/session_providers.dart';
+import '../admin/announcements_screen.dart';
+import '../admin/notifications_screen.dart';
+import '../common/role_profile_screen.dart';
+import 'report_anomaly_screen.dart';
+
+/// Contenedor del Vecino: su estado, sus recibos (con acuse), avisos y perfil.
+class MemberShell extends ConsumerStatefulWidget {
+  const MemberShell({super.key});
+
+  @override
+  ConsumerState<MemberShell> createState() => _MemberShellState();
+}
+
+class _MemberShellState extends ConsumerState<MemberShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(realtimeWatcherProvider); // escucha en vivo (Realtime)
+    final bodies = <Widget>[
+      const _MemberHome(),
+      const _MyPaymentsTab(),
+      const AnnouncementsScreen(canCreate: false),
+      Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: const RoleProfileScreen()),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _index, children: bodies),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Inicio'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Mis pagos'),
+          NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign), label: 'Avisos'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
+        ],
+      ),
+    );
+  }
+}
+
+class _MemberHome extends ConsumerWidget {
+  const _MemberHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final member = ref.watch(previewMemberProvider).valueOrNull;
+    final avisos = ref.watch(announcementsProvider).valueOrNull ?? const [];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mi cuenta'),
+        actions: const [_MemberNotificationsButton()],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(
+            color: member != null && member.isDelinquent ? Colors.red.shade50 : Colors.green.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mi estado', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    member?.debtLabel ?? 'Sin información',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: member != null && member.isDelinquent ? Colors.red.shade700 : Colors.green.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (member != null)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => ReportAnomalyScreen(member: member)),
+              ),
+              icon: const Icon(Icons.report_problem_outlined, color: AppTheme.danger),
+              label: const Text('Reportar anomalía'),
+            ),
+          if (member != null) ...[
+            const SizedBox(height: 20),
+            Text('Mis reportes', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            ref.watch(myReportedAnomaliesProvider).when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (e, _) => Text('No se pudieron cargar tus reportes.',
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                  data: (reportes) => reportes.isEmpty
+                      ? Text('Aún no has reportado anomalías.',
+                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
+                      : Column(
+                          children: [
+                            for (final a in reportes)
+                              Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: Icon(
+                                    a.isAttended ? Icons.check_circle : Icons.hourglass_top,
+                                    color: a.isAttended ? Colors.green.shade600 : Colors.orange.shade700,
+                                  ),
+                                  title: Text(a.failureType),
+                                  subtitle: Text(a.address),
+                                  trailing: Text(
+                                    a.isAttended ? 'Atendida' : 'Pendiente',
+                                    style: TextStyle(
+                                      color: a.isAttended ? Colors.green.shade700 : Colors.orange.shade800,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+          ],
+          const SizedBox(height: 20),
+          Text('Avisos del comité', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (avisos.isEmpty)
+            Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
+          else
+            for (final a in avisos)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: const Icon(Icons.campaign_outlined),
+                  title: Text(a.title),
+                  subtitle: Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Campana de notificaciones del vecino (acuses, avisos, tarifa) con badge.
+class _MemberNotificationsButton extends ConsumerWidget {
+  const _MemberNotificationsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(myNotificationsProvider).maybeWhen(
+          data: (n) => n.where((e) => !e.isRead).length,
+          orElse: () => 0,
+        );
+    return IconButton(
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text('$unread'),
+        child: const Icon(Icons.notifications_outlined),
+      ),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+      ),
+    );
+  }
+}
+
+class _MyPaymentsTab extends ConsumerWidget {
+  const _MyPaymentsTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final member = ref.watch(previewMemberProvider).valueOrNull;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mis pagos')),
+      body: member == null
+          ? const Center(child: CircularProgressIndicator())
+          : ref.watch(memberReceiptsProvider(member.id)).when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (receipts) => receipts.isEmpty
+                  ? Center(child: Text('Aún no tienes recibos.', style: TextStyle(color: Colors.grey[600])))
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: receipts.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) => _ReceiptTile(receipt: receipts[i], member: member),
+                    ),
+            ),
+    );
+  }
+}
+
+class _ReceiptTile extends StatelessWidget {
+  const _ReceiptTile({required this.receipt, required this.member});
+  final Receipt receipt;
+  final Member member;
+
+  @override
+  Widget build(BuildContext context) {
+    final acked = receipt.isAcknowledged;
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: acked ? Colors.green.shade50 : AppTheme.primarySoft,
+          child: Icon(acked ? Icons.done_all : Icons.receipt_long,
+              color: acked ? Colors.green.shade700 : AppTheme.primary),
+        ),
+        title: Text(receipt.description ?? 'Recibo de pago',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        isThreeLine: receipt.issuedByLabel != null,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              acked ? 'Acuse de recibido enviado' : 'Pendiente: toca para dar acuse',
+              style: TextStyle(
+                color: acked ? Colors.green.shade700 : Colors.orange.shade800,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (receipt.issuedByLabel != null)
+              Text('Expedido por: ${receipt.issuedByLabel}',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+          ],
+        ),
+        trailing: acked
+            ? Icon(Icons.check_circle, color: Colors.green.shade600)
+            : const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => MemberReceiptScreen(receipt: receipt, member: member)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Detalle del recibo para el vecino, con botón ACUSE RECIBIDO (flujo 5).
+class MemberReceiptScreen extends ConsumerWidget {
+  const MemberReceiptScreen({super.key, required this.receipt, required this.member});
+  final Receipt receipt;
+  final Member member;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Recibo')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(receipt.description ?? 'Recibo de pago', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  if (receipt.details != null) Text(receipt.details!),
+                  const Divider(height: 24),
+                  if (receipt.issuedByLabel != null) ...[
+                    Text('Expedido por: ${receipt.issuedByLabel}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                  ],
+                  Text('Vecino: ${member.name}'),
+                  if (receipt.sentAt != null) Text('Enviado: ${receipt.sentAt}'),
+                  const SizedBox(height: 12),
+                  if (receipt.isAcknowledged)
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, color: Colors.green.shade700),
+                        const SizedBox(width: 8),
+                        const Text('Acuse recibido enviado al tesorero'),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (!receipt.isAcknowledged)
+            FilledButton.icon(
+              onPressed: () async {
+                final user = ref.read(sessionProvider)!;
+                await ref.read(receiptRepositoryProvider)
+                    .acknowledge(receiptId: receipt.id, byUserId: user.id);
+                ref.invalidate(memberReceiptsProvider(member.id));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('¡Gracias! Se notificó al tesorero.')),
+                  );
+                  Navigator.of(context).pop();
+                }
+              },
+              icon: const Icon(Icons.done_all),
+              label: const Text('Acuse recibido'),
+            ),
+        ],
+      ),
+    );
+  }
+}

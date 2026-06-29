@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>AguaAdmin - Tus Vecinos</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary": "#00b8d4",
+                    "on-primary": "#002025",
+                    "primary-container": "#004e5a",
+                    "on-primary-container": "#b2ebf2",
+                    "secondary": "#516265",
+                    "on-secondary": "#ffffff",
+                    "secondary-container": "#d4e7eb",
+                    "on-secondary-container": "#0e1e21",
+                    "tertiary": "#4ae176",
+                    "on-tertiary": "#003914",
+                    "error": "#ffb4ab",
+                    "on-error": "#690005",
+                    "background": "#121414",
+                    "on-background": "#e1e3e3",
+                    "surface": "#121414",
+                    "on-surface": "#e1e3e3",
+                    "surface-variant": "#3f484a",
+                    "on-surface-variant": "#bfc8ca",
+                    "outline": "#899294",
+                    "surface-container-lowest": "#0d0f0f",
+                    "surface-container-low": "#1a1c1c",
+                    "surface-container": "#1e2020",
+                    "surface-container-high": "#282a2a",
+                    "surface-container-highest": "#333535"
+            },
+            "borderRadius": {
+                    "DEFAULT": "8px",
+                    "lg": "8px",
+                    "xl": "12px",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "touch-target-min": "56px",
+                    "unit": "8px",
+                    "container-padding": "20px",
+                    "stack-gap-sm": "12px",
+                    "gutter": "16px",
+                    "stack-gap-md": "24px"
+            },
+            "fontFamily": {
+                    "sans": ["Manrope", "sans-serif"],
+                    "display-lg": ["Manrope"],
+                    "headline-md": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "headline-lg-mobile": ["Manrope"],
+                    "body-lg": ["Manrope"],
+                    "body-md": ["Manrope"],
+                    "label-lg": ["Manrope"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "fontWeight": "800"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "800"}],
+                    "headline-lg-mobile": ["22px", {"lineHeight": "28px", "fontWeight": "800"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["17px", {"lineHeight": "26px", "fontWeight": "400"}],
+                    "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+            background-color: #121414;
+            color: #e1e3e3;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .active-tab {
+            border-bottom: 3px solid #00b8d4;
+            color: #00b8d4;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen bg-background text-on-background">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-40 bg-surface border-b border-surface-variant shadow-lg">
+<div class="flex items-center justify-between px-container-padding h-touch-target-min w-full max-w-720px mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center overflow-hidden border border-surface-variant p-1">
+<img alt="AguaAdmin Logo" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEoBt0jecthda_RV5W7IyFZ6jZcIz9dmnycl53zeoJWh0olfqbgQY1Pqpp6vsWUpWR5IHbhZXKHWJvs35_vT7GcS6WLnVyhoZRF5J_8artCElTg4xlYquViro_m5GLKsmVv3Dr9Q6YOGmmU5aLlqVMhQM1KEQgiQQAo_cTeSKm86q7LlXNyj6IkVHzmAOCezrdZnRWlfN3tL8Au6VBc_naTgnnC4t5ublGAOBzNUXP__07zNxMpC5dYdUh7kSibogFaTTlMhzat8k"/>
+</div>
+<h1 class="font-display-lg text-headline-md text-primary">AguaAdmin</h1>
+</div>
+<button class="material-symbols-outlined text-primary p-2 hover:bg-surface-container-high transition-colors active:scale-95 duration-150 rounded-full" data-icon="settings">settings</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[720px] mx-auto px-container-padding pb-32">
+<!-- Search Section -->
+<section class="mt-stack-gap-md">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full h-touch-target-min pl-12 pr-4 bg-surface-container border border-surface-variant rounded-xl focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-on-surface placeholder:text-on-surface-variant/50 shadow-sm outline-none transition-all" placeholder="Buscar vecino o dirección..." type="text"/>
+</div>
+</section>
+<!-- Tabs Section -->
+<nav class="mt-stack-gap-md flex border-b border-surface-variant">
+<button class="flex-1 py-4 font-label-lg text-label-lg active-tab transition-colors duration-200 text-center" id="tab-deben" onclick="switchTab('deben')">
+                Deben
+            </button>
+<button class="flex-1 py-4 font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200 text-center" id="tab-alcorriente" onclick="switchTab('alcorriente')">
+                Al corriente
+            </button>
+</nav>
+<!-- Neighbors List (Deben) -->
+<div class="mt-stack-gap-md flex flex-col gap-4" id="list-deben">
+<!-- Neighbor Card 1 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center">
+<span class="text-on-primary-container font-bold">JP</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Juan Pérez</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="warning">warning</span>
+                            Debe 3 meses - $450
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 2 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center border border-outline/30">
+<span class="text-on-surface font-bold">RH</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Ricardo Hernández</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="warning">warning</span>
+                            Debe 2 meses - $300
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 3 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center">
+<span class="text-on-primary-container font-bold">AL</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Ana Lucía Méndez</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="warning">warning</span>
+                            Debe 5 meses - $750
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 4 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center border border-outline/30">
+<span class="text-on-surface font-bold">FM</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Francisco Martínez</p>
+<p class="font-body-md text-body-md text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="warning">warning</span>
+                            Debe 1 mes - $150
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Neighbors List (Al corriente) - Hidden by default -->
+<div class="mt-stack-gap-md flex flex-col gap-4 hidden" id="list-alcorriente">
+<!-- Neighbor Card 5 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-tertiary flex items-center justify-center">
+<span class="text-on-tertiary font-bold">MG</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">María García</p>
+<p class="font-body-md text-body-md text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle">check_circle</span>
+                            Pagado hasta Octubre
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+<!-- Neighbor Card 6 -->
+<div class="bg-surface-container-low p-4 rounded-xl shadow-sm border border-surface-variant flex items-center justify-between active:scale-[0.98] transition-transform duration-150 cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center border border-outline/30">
+<span class="text-on-surface font-bold">SR</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Sofía Ramírez</p>
+<p class="font-body-md text-body-md text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]" data-icon="check_circle">check_circle</span>
+                            Pagado hasta Octubre
+                        </p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-surface-variant shadow-lg">
+<div class="flex justify-around items-center h-[80px] w-full px-2 pb-safe max-w-[720px] mx-auto">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-transform duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-lg text-label-lg mt-1">Home</span>
+</a>
+<!-- Neighbors (Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-6 py-1 active:scale-90 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-lg text-label-lg mt-1">Neighbors</span>
+</a>
+<!-- Reports -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-transform duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="assessment">assessment</span>
+<span class="font-label-lg text-label-lg mt-1">Reports</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high active:scale-90 transition-transform duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-lg text-label-lg mt-1">Profile</span>
+</a>
+</div>
+</nav>
+<script>
+        function switchTab(tab) {
+            const listDeben = document.getElementById('list-deben');
+            const listAlCorriente = document.getElementById('list-alcorriente');
+            const btnDeben = document.getElementById('tab-deben');
+            const btnAlCorriente = document.getElementById('tab-alcorriente');
+
+            if (tab === 'deben') {
+                listDeben.classList.remove('hidden');
+                listAlCorriente.classList.add('hidden');
+                btnDeben.classList.add('active-tab');
+                btnDeben.classList.remove('text-on-surface-variant');
+                btnAlCorriente.classList.remove('active-tab');
+                btnAlCorriente.classList.add('text-on-surface-variant');
+            } else {
+                listDeben.classList.add('hidden');
+                listAlCorriente.classList.remove('hidden');
+                btnAlCorriente.classList.add('active-tab');
+                btnAlCorriente.classList.remove('text-on-surface-variant');
+                btnDeben.classList.remove('active-tab');
+                btnDeben.classList.add('text-on-surface-variant');
+            }
+        }
+
+        // Add small micro-interaction for list items matching theme
+        document.querySelectorAll('.cursor-pointer').forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                item.style.backgroundColor = '#282a2a'; // surface-container-high
+            });
+            item.addEventListener('mouseleave', () => {
+                item.style.backgroundColor = '#1a1c1c'; // surface-container-low
+            });
+        });
+    </script>
+</body></html>

@@ -1,0 +1,226 @@
+/// Interfaces de la capa de datos.
+///
+/// Toda la app depende SOLO de estas abstracciones, nunca de una implementación
+/// concreta. Hoy las cumple [InMemoryRepositories] (datos mock); al integrar
+/// Supabase/Hive se crean nuevas implementaciones y se cambia el provider en
+/// `lib/providers/repository_providers.dart` — sin tocar UI ni lógica.
+///
+/// Ver ANALISIS_ARQUITECTURA_MVP.md §2.2.
+library;
+
+import 'dart:typed_data';
+
+import '../../models/app_user.dart';
+import '../../models/committee.dart';
+import '../../models/member.dart';
+import '../../models/payment.dart';
+import '../../models/expense.dart';
+import '../../models/receipt.dart';
+import '../../models/announcement.dart';
+import '../../models/app_notification.dart';
+import '../../models/anomaly_report.dart';
+import '../../models/tariff_change.dart';
+import '../../models/enums.dart';
+
+/// Resultado de crear la cuenta de app de un vecino (Edge Function `invite-member`).
+class InviteAccountResult {
+  const InviteAccountResult({
+    this.tempPassword,
+    this.emailed = false,
+    this.alreadyExisted = false,
+  });
+
+  /// Contraseña temporal para la ficha por WhatsApp (null si la cuenta ya existía).
+  final String? tempPassword;
+
+  /// `true` si el correo de bienvenida se envió correctamente por SMTP.
+  final bool emailed;
+
+  /// `true` si el correo ya tenía cuenta y solo se vinculó al padrón.
+  final bool alreadyExisted;
+}
+
+/// Se lanza cuando el registro fue exitoso pero la cuenta requiere confirmar el
+/// correo antes de poder iniciar sesión (Supabase con "Confirm email" activado).
+/// La UI debe pedir al usuario que confirme su correo y luego use "Entrar".
+class EmailConfirmationRequired implements Exception {
+  const EmailConfirmationRequired([this.message =
+      'Te enviamos un correo para confirmar tu cuenta. Ábrelo, confírmala y luego entra.']);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Autenticación por correo + contraseña (Supabase Auth). El desbloqueo rápido
+/// por huella/PIN se maneja aparte, sobre la sesión ya iniciada.
+abstract interface class AuthRepository {
+  /// Usuario en sesión, o null si no hay sesión activa.
+  Future<AppUser?> currentUser();
+
+  /// Inicia sesión con correo + contraseña. Devuelve el usuario o lanza si falla.
+  Future<AppUser> signIn({required String email, required String password});
+
+  /// Crea una cuenta nueva (correo + contraseña + nombre).
+  Future<AppUser> signUp({
+    required String email,
+    required String password,
+    required String name,
+    UserRole role,
+  });
+
+  Future<void> logout();
+
+  /// Persiste cambios del perfil del usuario (tabla `users`) y devuelve el
+  /// usuario actualizado. En Supabase escribe en `public.users` (RLS: solo el
+  /// propio usuario).
+  Future<AppUser> updateProfile({
+    required String userId,
+    String? name,
+    String? email,
+    String? photoUrl,
+  });
+
+  /// Sube la foto de perfil a almacenamiento y devuelve su URL pública.
+  /// La carpeta del objeto es el `userId` (RLS de Storage: cada quien la suya).
+  Future<String> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    required String fileExt,
+  });
+
+  /// Persiste el comité activo del usuario (multi-tenant). Debe sobrevivir al
+  /// cierre de sesión/reinstalación para no caer de nuevo en el onboarding.
+  Future<void> setActiveCommittee({required String userId, required String committeeId});
+
+  /// Crea la cuenta de app de un vecino (rol member) vía Edge Function segura y
+  /// le envía el correo de invitación. Devuelve la contraseña temporal para la
+  /// ficha por WhatsApp y si el correo se envió.
+  Future<InviteAccountResult> inviteMemberAccount({
+    required String committeeId,
+    required String name,
+    required String email,
+  });
+
+  /// Envía un código de 6 dígitos al correo para restablecer la contraseña.
+  /// (Supabase Auth: correo de recuperación con OTP).
+  Future<void> sendPasswordResetCode({required String email});
+
+  /// Verifica el código de recuperación y fija la nueva contraseña. Lanza si el
+  /// código es inválido o expiró.
+  Future<void> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+}
+
+abstract interface class CommitteeRepository {
+  /// Comités que administra/pertenece el usuario (multi-tenant).
+  Future<List<Committee>> committeesForUser(String userId);
+
+  /// Todos los comités (solo super usuario / auditoría global).
+  Future<List<Committee>> all();
+
+  Future<Committee?> byId(String committeeId);
+
+  Future<Committee> create(Committee committee);
+
+  Future<Committee> update(Committee committee);
+
+  /// Cambia la cuota (y periodicidad) registrando el cambio en `tariff_history`.
+  Future<Committee> changeTariff({
+    required Committee committee,
+    required double newAmount,
+    required BillingFrequency frequency,
+    required String byUserId,
+    String? reason,
+  });
+
+  /// Historial de cambios de tarifa del comité (para explicarlos en asamblea).
+  Future<List<TariffChange>> tariffHistory(String committeeId);
+}
+
+abstract interface class MemberRepository {
+  Future<List<Member>> byCommittee(String committeeId);
+
+  Future<Member> add(Member member);
+
+  Future<Member> update(Member member);
+}
+
+abstract interface class PaymentRepository {
+  /// Pagos de un comité, opcionalmente filtrados por periodo 'YYYY-MM'.
+  Future<List<Payment>> byCommittee(String committeeId, {String? monthCovered});
+
+  Future<List<Payment>> byMember(String memberId);
+
+  /// Todos los pagos (solo super usuario / auditoría global).
+  Future<List<Payment>> all();
+
+  /// Registra un pago. Debe funcionar OFFLINE (queda `isPendingSync`).
+  Future<Payment> register(Payment payment);
+
+  /// Anula un pago (audit trail: no se borra). Ver [Payment.cancel].
+  Future<Payment> cancel({required String paymentId, required String reason, required String byUserId});
+}
+
+abstract interface class ReceiptRepository {
+  /// Recibos de un vecino (lo que ve en "Mis pagos").
+  Future<List<Receipt>> byMember(String memberId);
+
+  Future<Receipt?> byPayment(String paymentId);
+
+  Future<Receipt> create(Receipt receipt);
+
+  /// Registra el ACUSE RECIBIDO del vecino. Debe notificar al tesorero.
+  Future<Receipt> acknowledge({required String receiptId, required String byUserId});
+}
+
+abstract interface class AnnouncementRepository {
+  /// Avisos visibles de un comité (para el dashboard del vecino).
+  Future<List<Announcement>> byCommittee(String committeeId);
+
+  Future<Announcement> create(Announcement announcement);
+
+  /// El usuario marca un aviso como visto (tabla `announcement_reads`).
+  Future<void> markRead({
+    required String announcementId,
+    required String committeeId,
+    required String userId,
+  });
+
+  /// Ids de los avisos que el usuario ya marcó como vistos (para mostrar "Visto").
+  Future<Set<String>> readAnnouncementIds(String userId);
+}
+
+abstract interface class ExpenseRepository {
+  Future<List<Expense>> byCommittee(String committeeId);
+  Future<Expense> add(Expense expense);
+}
+
+abstract interface class NotificationRepository {
+  Future<List<AppNotification>> forUser(String userId);
+
+  Future<AppNotification> create(AppNotification notification);
+
+  Future<AppNotification> markRead(String notificationId);
+
+  /// Acuses de lectura de un aviso: quién lo recibió y si ya lo leyó (lo ve el
+  /// tesorero/vocal). Vacío en mock.
+  Future<List<NotificationReceipt>> announcementReads({
+    required String committeeId,
+    required String announcementId,
+  });
+}
+
+/// Reportes de anomalías (el vecino reporta; el tesorero/vocal atienden).
+abstract interface class AnomalyRepository {
+  /// El vecino crea un reporte. Notifica al staff (trigger en el backend).
+  Future<AnomalyReport> report(AnomalyReport anomaly);
+
+  /// Reportes del comité (para el staff): pendientes primero.
+  Future<List<AnomalyReport>> byCommittee(String committeeId);
+
+  /// Marca un reporte como atendido.
+  Future<AnomalyReport> markAttended({required String anomalyId, required String byUserId});
+}

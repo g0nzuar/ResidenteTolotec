@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell",
+      "Bash",
+      "Edit",
+      "Write",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__execute_sql",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"; flutter --version)",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"; Set-Location C:\\\\AguasApp; flutter pub get)",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"; Set-Location C:\\\\AguasApp; flutter analyze)",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"; Set-Location C:\\\\AguasApp; flutter analyze; if \\($?\\) { flutter test })",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"; Set-Location C:\\\\AguasApp; flutter test)",
+      "PowerShell($env:Path = \"C:\\\\src\\\\flutter\\\\bin;$env:Path\"*)",
+      "PowerShell($env:Path = \"C:\\src\\flutter\\bin;$env:Path\"*)",
+      "Bash(export PATH=\"/c/src/flutter/bin:$PATH\"*)",
+      "Bash(flutter *)",
+      "Bash(/c/src/flutter/bin/flutter *)",
+      "Bash(claude mcp *)",
+      "Bash(npx skills *)",
+      "mcp__supabase__get_publishable_keys",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__get_logs",
+      "mcp__supabase__search_docs",
+      "mcp__supabase__get_project_url",
+      "mcp__supabase__list_extensions",
+      "mcp__supabase__list_migrations",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__get_advisors",
+      "Skill(update-config)",
+      "Skill(update-config:*)",
+      "WebFetch(domain:github.com)",
+      "mcp__supabase__deploy_edge_function",
+      "mcp__supabase__get_edge_function",
+      "mcp__supabase__list_edge_functions"
+    ],
+    "defaultMode": "acceptEdits"
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
+}

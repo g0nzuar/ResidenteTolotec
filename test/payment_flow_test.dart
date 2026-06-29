@@ -1,0 +1,33 @@
+// Prueba del caso de uso "registrar pago" sobre los repositorios mock.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:aguaadmin/providers/session_providers.dart';
+import 'package:aguaadmin/providers/data_providers.dart';
+import 'package:aguaadmin/providers/payment_actions.dart';
+
+void main() {
+  test('registrar pago baja el adeudo del vecino y genera recibo', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    // Sesión = tesorero de ejemplo (mock).
+    await container.read(sessionProvider.notifier).restore();
+
+    final members = await container.read(membersProvider.future);
+    final juan = members.firstWhere((m) => m.name.contains('Juan'));
+    expect(juan.monthsPastDue, 2, reason: 'estado inicial del seed');
+
+    final receipt = await container.read(registerPaymentProvider).call(
+          member: juan,
+          amount: 150,
+        );
+
+    expect(receipt.issuedByAdminId, isNotEmpty);
+    expect(receipt.paymentId, isNotEmpty);
+
+    final after = await container.read(membersProvider.future);
+    final juanAfter = after.firstWhere((m) => m.id == juan.id);
+    expect(juanAfter.monthsPastDue, 1, reason: 'el pago cubre un periodo');
+  });
+}

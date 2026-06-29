@@ -1,0 +1,92 @@
+import 'enums.dart';
+
+/// Comité autónomo de agua. Corresponde a la tabla `committees`.
+///
+/// Un tesorero puede administrar varios comités (multi-tenant). La app no toca
+/// dinero: `bankAccount` es solo informativo para los recibos/recordatorios.
+class Committee {
+  const Committee({
+    required this.id,
+    required this.name,
+    required this.adminId,
+    required this.tariffAmount,
+    this.location,
+    this.billingFrequency = BillingFrequency.monthly,
+    this.bankAccount,
+    this.emergencyContact,
+    this.subscriptionTier = SubscriptionTier.free,
+    this.isActive = true,
+    this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final String adminId;
+
+  /// Cuota por periodo y por toma.
+  final double tariffAmount;
+  final String? location;
+  final BillingFrequency billingFrequency;
+  final String? bankAccount;
+  final String? emergencyContact;
+  final SubscriptionTier subscriptionTier;
+  final bool isActive;
+  final DateTime? createdAt;
+
+  int get maxMembers => subscriptionTier.maxMembers;
+
+  Committee copyWith({
+    String? name,
+    double? tariffAmount,
+    String? location,
+    BillingFrequency? billingFrequency,
+    String? bankAccount,
+    String? emergencyContact,
+    SubscriptionTier? subscriptionTier,
+    bool? isActive,
+  }) {
+    return Committee(
+      id: id,
+      name: name ?? this.name,
+      adminId: adminId,
+      tariffAmount: tariffAmount ?? this.tariffAmount,
+      location: location ?? this.location,
+      billingFrequency: billingFrequency ?? this.billingFrequency,
+      bankAccount: bankAccount ?? this.bankAccount,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      subscriptionTier: subscriptionTier ?? this.subscriptionTier,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt,
+    );
+  }
+
+  factory Committee.fromJson(Map<String, dynamic> json) => Committee(
+        id: json['committee_id'] as String,
+        name: json['name'] as String,
+        adminId: json['admin_id'] as String,
+        tariffAmount: (json['tariff_per_month'] as num).toDouble(),
+        location: json['location'] as String?,
+        billingFrequency: BillingFrequency.fromValue(json['billing_frequency'] as String? ?? 'monthly'),
+        bankAccount: json['bank_account'] as String?,
+        emergencyContact: json['emergency_contact'] as String?,
+        subscriptionTier: SubscriptionTier.fromValue(json['subscription_tier'] as String? ?? 'free'),
+        isActive: json['is_active'] as bool? ?? true,
+        createdAt: value(json['created_at']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'committee_id': id,
+        'name': name,
+        'admin_id': adminId,
+        'tariff_per_month': tariffAmount,
+        'location': location,
+        'billing_frequency': billingFrequency.value,
+        'bank_account': bankAccount,
+        'emergency_contact': emergencyContact,
+        'subscription_tier': subscriptionTier.value,
+        'is_active': isActive,
+        'created_at': createdAt?.toIso8601String(),
+      };
+
+  static DateTime? value(Object? v) => v is String ? DateTime.tryParse(v) : null;
+}

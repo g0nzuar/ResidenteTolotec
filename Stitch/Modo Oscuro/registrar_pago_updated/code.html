@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@400,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary": "#00b8d4",
+                    "on-primary": "#000000",
+                    "primary-container": "#004e5a",
+                    "on-primary-container": "#b2ebf2",
+                    "secondary": "#4dd0e1",
+                    "on-secondary": "#000000",
+                    "secondary-container": "#004d40",
+                    "on-secondary-container": "#b2dfdb",
+                    "tertiary": "#0097a7",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#00363a",
+                    "on-tertiary-container": "#80deea",
+                    "error": "#ff5252",
+                    "on-error": "#000000",
+                    "background": "#121414",
+                    "on-background": "#e1e3e3",
+                    "surface": "#121414",
+                    "on-surface": "#e1e3e3",
+                    "surface-variant": "#3f484a",
+                    "on-surface-variant": "#bfc8ca",
+                    "outline": "#899294",
+                    "outline-variant": "#3f484a",
+                    "surface-container-lowest": "#0d0f0f",
+                    "surface-container-low": "#1a1c1c",
+                    "surface-container": "#1e2020",
+                    "surface-container-high": "#282a2a",
+                    "surface-container-highest": "#333535"
+            },
+            "borderRadius": {
+                    "DEFAULT": "8px",
+                    "lg": "12px",
+                    "xl": "16px",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "touch-target-min": "56px",
+                    "unit": "8px",
+                    "container-padding": "20px",
+                    "stack-gap-sm": "12px",
+                    "gutter": "16px",
+                    "stack-gap-md": "24px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Manrope"],
+                    "headline-md": ["Manrope"],
+                    "headline-lg": ["Manrope"],
+                    "headline-lg-mobile": ["Manrope"],
+                    "body-lg": ["Manrope"],
+                    "body-md": ["Manrope"],
+                    "label-lg": ["Manrope"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "fontWeight": "800"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["17px", {"lineHeight": "26px", "fontWeight": "400"}],
+                    "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Manrope', sans-serif;
+        }
+        .custom-glow {
+            box-shadow: 0 0 20px rgba(0, 184, 212, 0.15);
+        }
+        .active-glow {
+            box-shadow: 0 0 15px rgba(0, 184, 212, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen pb-[80px]">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-40 bg-surface-container-low border-b border-outline-variant shadow-lg">
+<div class="flex items-center justify-between px-container-padding h-touch-target-min w-full max-w-[720px] mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 flex items-center justify-center overflow-hidden">
+<img alt="AguaAdmin Logo" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEoBt0jecthda_RV5W7IyFZ6jZcIz9dmnycl53zeoJWh0olfqbgQY1Pqpp6vsWUpWR5IHbhZXKHWJvs35_vT7GcS6WLnVyhoZRF5J_8artCElTg4xlYquViro_m5GLKsmVv3Dr9Q6YOGmmU5aLlqVMhQM1KEQgiQQAo_cTeSKm86q7LlXNyj6IkVHzmAOCezrdZnRWlfN3tL8Au6VBc_naTgnnC4t5ublGAOBzNUXP__07zNxMpC5dYdUh7kSibogFaTTlMhzat8k"/>
+</div>
+<h1 class="font-display-lg text-headline-lg text-primary">AguaAdmin</h1>
+</div>
+<button class="w-12 h-12 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors active:scale-95">
+<span class="material-symbols-outlined text-on-surface-variant">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="max-w-[720px] mx-auto px-container-padding py-stack-gap-md space-y-stack-gap-md">
+<!-- Header Section -->
+<section class="space-y-unit">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-background">Registrar pago</h2>
+<p class="text-on-surface-variant font-body-md">Ingresa los detalles del pago recibido para actualizar el estado de cuenta.</p>
+</section>
+<!-- Payment Card -->
+<div class="bg-surface-container-lowest rounded-xl p-6 custom-glow border border-outline-variant flex flex-col items-center gap-4">
+<label class="font-label-lg text-label-lg text-on-surface-variant">Monto a pagar</label>
+<div class="flex items-baseline gap-1">
+<span class="text-primary font-display-lg text-display-lg">$</span>
+<input class="bg-transparent border-none p-0 text-primary font-display-lg text-display-lg w-[120px] focus:ring-0 focus:outline-none" placeholder="0" type="number" value="150"/>
+</div>
+<div class="px-3 py-1 bg-primary-container text-on-primary-container rounded-full font-label-lg text-label-lg border border-primary/20">Cuota mensual</div>
+</div>
+<!-- Payment Method Selector -->
+<section class="space-y-4">
+<label class="font-label-lg text-label-lg text-on-surface-variant block">Forma de pago</label>
+<div class="grid grid-cols-2 gap-4">
+<button class="flex flex-col items-center justify-center gap-3 h-[120px] bg-surface-container-high border-2 border-primary rounded-xl active-glow transition-all duration-200" id="method-cash" onclick="selectMethod('cash')">
+<span class="material-symbols-outlined text-[32px] text-primary">payments</span>
+<span class="font-label-lg text-label-lg text-on-surface">Efectivo</span>
+</button>
+<button class="flex flex-col items-center justify-center gap-3 h-[120px] bg-surface-container-low border border-outline-variant rounded-xl hover:bg-surface-container-high transition-all duration-200" id="method-transfer" onclick="selectMethod('transfer')">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">account_balance</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Transferencia</span>
+</button>
+</div>
+</section>
+<!-- Comments Field -->
+<section class="space-y-4">
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface-variant" for="comments">Comentarios (Opcional)</label>
+<textarea class="w-full p-4 rounded-xl border border-outline-variant bg-surface-container-low focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md text-on-surface placeholder:text-on-surface-variant/50" id="comments" placeholder="Añade notas sobre el pago..." rows="3"></textarea>
+</div>
+</section>
+<!-- CTA Action -->
+<section class="pt-4 space-y-4">
+<button class="w-full h-touch-target-min bg-primary text-on-primary font-headline-md text-headline-md rounded-xl shadow-[0_4px_15px_rgba(0,184,212,0.3)] active:scale-[0.98] transition-transform duration-150 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">check_circle</span>
+                Confirmar pago
+            </button>
+<button class="w-full h-touch-target-min text-on-surface-variant font-label-lg text-label-lg hover:text-primary transition-colors">
+                Cancelar y volver
+            </button>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant shadow-2xl">
+<div class="flex justify-around items-center h-[80px] w-full px-2 pb-safe max-w-[720px] mx-auto">
+<!-- Home -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high transition-colors rounded-full active:scale-90 duration-200">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-lg text-label-lg">Home</span>
+</button>
+<!-- Neighbors -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high transition-colors rounded-full active:scale-90 duration-200">
+<span class="material-symbols-outlined">group</span>
+<span class="font-label-lg text-label-lg">Vecinos</span>
+</button>
+<!-- Reports (Active) -->
+<button class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-4 py-1 active:scale-90 duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">assessment</span>
+<span class="font-label-lg text-label-lg">Reportes</span>
+</button>
+<!-- Profile -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-4 py-1 hover:bg-surface-container-high transition-colors rounded-full active:scale-90 duration-200">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-lg text-label-lg">Perfil</span>
+</button>
+</div>
+</nav>
+<script>
+        function selectMethod(method) {
+            const cashBtn = document.getElementById('method-cash');
+            const transferBtn = document.getElementById('method-transfer');
+            
+            const activeClasses = ['border-primary', 'active-glow', 'bg-surface-container-high'];
+            const activeIconClasses = ['text-primary'];
+            const activeTextClasses = ['text-on-surface'];
+            
+            const inactiveClasses = ['border-outline-variant', 'bg-surface-container-low'];
+            const inactiveIconClasses = ['text-on-surface-variant'];
+            const inactiveTextClasses = ['text-on-surface-variant'];
+
+            if (method === 'cash') {
+                cashBtn.classList.add(...activeClasses, 'border-2');
+                cashBtn.classList.remove(...inactiveClasses);
+                cashBtn.querySelector('span:first-child').classList.add(...activeIconClasses);
+                cashBtn.querySelector('span:first-child').classList.remove(...inactiveIconClasses);
+                cashBtn.querySelector('span:last-child').classList.add(...activeTextClasses);
+                cashBtn.querySelector('span:last-child').classList.remove(...inactiveTextClasses);
+
+                transferBtn.classList.add(...inactiveClasses);
+                transferBtn.classList.remove(...activeClasses, 'border-2');
+                transferBtn.querySelector('span:first-child').classList.add(...inactiveIconClasses);
+                transferBtn.querySelector('span:first-child').classList.remove(...activeIconClasses);
+                transferBtn.querySelector('span:last-child').classList.add(...inactiveTextClasses);
+                transferBtn.querySelector('span:last-child').classList.remove(...activeTextClasses);
+            } else {
+                transferBtn.classList.add(...activeClasses, 'border-2');
+                transferBtn.classList.remove(...inactiveClasses);
+                transferBtn.querySelector('span:first-child').classList.add(...activeIconClasses);
+                transferBtn.querySelector('span:first-child').classList.remove(...inactiveIconClasses);
+                transferBtn.querySelector('span:last-child').classList.add(...activeTextClasses);
+                transferBtn.querySelector('span:last-child').classList.remove(...inactiveTextClasses);
+
+                cashBtn.classList.add(...inactiveClasses);
+                cashBtn.classList.remove(...activeClasses, 'border-2');
+                cashBtn.querySelector('span:first-child').classList.add(...inactiveIconClasses);
+                cashBtn.querySelector('span:first-child').classList.remove(...activeIconClasses);
+                cashBtn.querySelector('span:last-child').classList.add(...inactiveTextClasses);
+                cashBtn.querySelector('span:last-child').classList.remove(...activeTextClasses);
+            }
+        }
+    </script>
+</body></html>

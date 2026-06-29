@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Onboarding AguaAdmin - Crear Comité</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary": "#00b8d4",
+                    "on-primary": "#ffffff",
+                    "primary-container": "#b2ebf2",
+                    "on-primary-container": "#002025",
+                    "secondary": "#545f73",
+                    "on-secondary": "#ffffff",
+                    "secondary-container": "#d5e0f8",
+                    "on-secondary-container": "#111c2d",
+                    "tertiary": "#006a6a",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#6ff6f6",
+                    "on-tertiary-container": "#002020",
+                    "error": "#ba1a1a",
+                    "on-error": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "on-error-container": "#410002",
+                    "background": "#f8f9fa",
+                    "on-background": "#191c1e",
+                    "surface": "#f8f9fa",
+                    "on-surface": "#191c1e",
+                    "surface-variant": "#e0e3e5",
+                    "on-surface-variant": "#3e4947",
+                    "outline": "#6e7977",
+                    "outline-variant": "#bdc9c6",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-container-low": "#f3f4f5",
+                    "surface-container": "#ecedee",
+                    "surface-container-high": "#e7e8e9",
+                    "surface-container-highest": "#e2e2e3"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.5rem",
+                    "lg": "0.5rem",
+                    "xl": "1rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "touch-target-min": "56px",
+                    "unit": "8px",
+                    "container-padding": "20px",
+                    "stack-gap-sm": "12px",
+                    "gutter": "16px",
+                    "stack-gap-md": "24px"
+            },
+            "fontFamily": {
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "body-lg": ["Plus Jakarta Sans"],
+                    "body-md": ["Plus Jakarta Sans"],
+                    "label-lg": ["Plus Jakarta Sans"]
+            },
+            "fontSize": {
+                    "display-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                    "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["22px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "body-md": ["17px", {"lineHeight": "26px", "fontWeight": "400"}],
+                    "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        body {
+            background-color: #f8f9fa;
+        }
+        .form-shadow {
+            box-shadow: 0 4px 12px rgba(0, 184, 212, 0.05);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="font-body-md text-on-surface min-h-screen flex flex-col items-center">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 bg-surface border-b border-outline-variant flex items-center justify-between px-container-padding h-touch-target-min w-full max-w-[720px] mx-auto">
+<div class="flex items-center gap-3">
+<span class="font-display-lg text-display-lg text-primary">AguaAdmin</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-primary hover:bg-surface-container-high transition-colors p-2 rounded-full">settings</button>
+<div class="w-10 h-10 rounded-full bg-primary-container overflow-hidden flex items-center justify-center border border-outline-variant">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a Hispanic community treasurer, wearing a clean white shirt, looking friendly and reliable. The lighting is bright and airy, reflecting a clean and trustworthy financial management context. The background is a soft-focus office interior with warm wood tones and a professional atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6dNmWNAWUlsVEKEH0KP25PfvIGgFpWTCFrCNWcsfgMdQGt3mw0cVhqxagJtWtLdiUBKwiaPookjrFzck9rvbGVJZcGRAU73ZmNFrKzGoLgS7sj32d_n2OM8F7tr5bpyUuILnM_1HWVWGj75GtbA2mGwmaBd4K5ieJm3A86pqxEvs6diuUZMzGb1fo7hMP-Ekp3huLEaOohYhiKUVwp00F2-vK7BKN0djsIrhBXyUoUB27PRLuPYxn4zezFOJ98bo6MIj5NLVDqRg"/>
+</div>
+</div>
+</header>
+<!-- Progress Bar Section -->
+<div class="w-full max-w-[720px] px-container-padding mt-stack-gap-md">
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-end">
+<span class="font-label-lg text-label-lg text-primary uppercase tracking-wider">Paso 1 de 3</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Configuración Inicial</span>
+</div>
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary w-1/3 rounded-full transition-all duration-500 ease-out"></div>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas -->
+<main class="w-full max-w-[720px] px-container-padding py-stack-gap-md flex-grow">
+<!-- Header Section -->
+<section class="mb-stack-gap-md">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-2">Crear nuevo comité</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Configure los datos básicos para comenzar a gestionar el agua de su comunidad de forma profesional.</p>
+</section>
+<!-- Form Card -->
+<form class="bg-surface-container-lowest rounded-xl p-6 form-shadow border border-outline-variant flex flex-col gap-6" id="onboarding-form">
+<!-- Campo: Nombre del Comité -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="committee_name">Nombre del comité</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">corporate_fare</span>
+<input class="w-full h-touch-target-min pl-12 pr-4 bg-white border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md" id="committee_name" name="committee_name" placeholder="Ej. Los Pinos" required="" type="text"/>
+</div>
+</div>
+<!-- Campo: Colonia -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="neighborhood">Colonia o Localidad</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">location_on</span>
+<input class="w-full h-touch-target-min pl-12 pr-4 bg-white border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md" id="neighborhood" name="neighborhood" placeholder="Nombre de la zona" required="" type="text"/>
+</div>
+</div>
+<!-- Grid: Tarifa y Periodicidad -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-stack-gap-sm">
+<!-- Tarifa -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="rate">Tarifa mensual ($)</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">payments</span>
+<input class="w-full h-touch-target-min pl-12 pr-4 bg-white border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all font-body-md" id="rate" name="rate" placeholder="0.00" required="" type="number"/>
+</div>
+</div>
+<!-- Periodicidad -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="frequency">Periodicidad de cobro</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-4 text-outline">event_repeat</span>
+<select class="w-full h-touch-target-min pl-12 pr-4 bg-white border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary appearance-none transition-all font-body-md" id="frequency" name="frequency">
+<option value="monthly">Mensual</option>
+<option value="bimonthly">Bimestral</option>
+</select>
+<span class="material-symbols-outlined absolute right-4 pointer-events-none text-outline">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Informational Note (Pastel Blue) -->
+<div class="flex gap-3 p-4 bg-primary-container/30 rounded-lg border border-primary-container/50">
+<span class="material-symbols-outlined text-primary">info</span>
+<p class="text-sm text-on-surface-variant font-body-md">
+                    Estos datos se utilizarán para generar los recibos automáticos de cada vecino. Podrá editarlos más tarde en la configuración.
+                </p>
+</div>
+<!-- CTA Button -->
+<button class="mt-4 w-full h-touch-target-min bg-primary text-on-primary rounded-lg font-headline-md text-headline-md flex items-center justify-center gap-2 active:scale-95 transition-transform duration-150 shadow-sm" type="submit">
+<span>Siguiente</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</form>
+<!-- Secondary Decoration (Bento style hint) -->
+<div class="mt-10 grid grid-cols-2 gap-4">
+<div class="p-4 bg-surface-container-low rounded-xl border border-outline-variant flex flex-col gap-2">
+<div class="w-10 h-10 bg-primary-container rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">security</span>
+</div>
+<h3 class="font-label-lg text-on-surface">Seguro</h3>
+<p class="text-xs text-on-surface-variant">Datos encriptados bajo estándares bancarios.</p>
+</div>
+<div class="p-4 bg-surface-container-low rounded-xl border border-outline-variant flex flex-col gap-2">
+<div class="w-10 h-10 bg-tertiary-container/30 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">check_circle</span>
+</div>
+<h3 class="font-label-lg text-on-surface">Oficial</h3>
+<p class="text-xs text-on-surface-variant">Recibos válidos para su comunidad.</p>
+</div>
+</div>
+</main>
+<!-- Footer Space -->
+<footer class="h-20 w-full"></footer>
+<script>
+        // Micro-interactions for form inputs
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').classList.add('text-primary');
+                input.parentElement.querySelector('.material-symbols-outlined').classList.remove('text-outline');
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').classList.add('text-outline');
+                input.parentElement.querySelector('.material-symbols-outlined').classList.remove('text-primary');
+            });
+        });
+
+        // Form submission prevention for demo
+        document.getElementById('onboarding-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span>';
+            btn.classList.add('opacity-80');
+            btn.disabled = true;
+
+            setTimeout(() => {
+                alert('¡Datos guardados! Avanzando al Paso 2: Registro de Vecinos.');
+                btn.innerHTML = originalText;
+                btn.classList.remove('opacity-80');
+                btn.disabled = false;
+            }, 1000);
+        });
+    </script>
+</body></html>

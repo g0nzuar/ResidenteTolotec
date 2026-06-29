@@ -1,0 +1,109 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:aguaadmin/core/validators.dart';
+import 'package:aguaadmin/core/widgets/phone_field.dart';
+import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
+import 'package:aguaadmin/models/enums.dart';
+import 'package:aguaadmin/models/member.dart';
+import 'package:aguaadmin/models/app_notification.dart';
+
+void main() {
+  group('Validators', () {
+    test('correo válido / inválido', () {
+      expect(Validators.isValidEmail('a@b.com'), isTrue);
+      expect(Validators.isValidEmail('mal correo'), isFalse);
+      expect(Validators.isValidEmail('a@b'), isFalse);
+      expect(Validators.emailError('', required: false), isNull);
+      expect(Validators.emailError('', required: true), isNotNull);
+    });
+
+    test('teléfono debe tener 10 dígitos', () {
+      expect(Validators.isValidPhone('7225211951'), isTrue);
+      expect(Validators.isValidPhone('722 521 1951'), isTrue); // ignora separadores
+      expect(Validators.isValidPhone('123'), isFalse);
+      expect(Validators.phoneError('123'), isNotNull);
+      expect(Validators.phoneError('', required: false), isNull);
+    });
+  });
+
+  group('Teléfono internacional', () {
+    test('compose une lada + número en dígitos', () {
+      expect(composeInternationalPhone('+52', '722 521 1951'), '527225211951');
+      expect(composeInternationalPhone('+1', '5551234567'), '15551234567');
+    });
+
+    test('split reconoce la lada y devuelve los 10 dígitos nacionales', () {
+      final mx = splitInternationalPhone('527225211951');
+      expect(mx.dialCode, '+52');
+      expect(mx.localNumber, '7225211951');
+
+      final us = splitInternationalPhone('15551234567');
+      expect(us.dialCode, '+1');
+      expect(us.localNumber, '5551234567');
+
+      // round-trip
+      const original = '527225211951';
+      final s = splitInternationalPhone(original);
+      expect(composeInternationalPhone(s.dialCode, s.localNumber), original);
+    });
+  });
+
+  group('Archivar vecino', () {
+    test('marcar inactivo lo conserva pero con estado inactive', () async {
+      final repo = InMemoryMemberRepository();
+      final m = await repo.add(const Member(
+        id: 'mm-1',
+        committeeId: 'c-1',
+        name: 'Prueba',
+        serviceNumber: 99,
+        address: 'Calle 1',
+      ));
+      await repo.update(m.copyWith(status: MemberStatus.inactive));
+      final list = await repo.byCommittee('c-1');
+      final found = list.firstWhere((e) => e.id == 'mm-1');
+      expect(found.status, MemberStatus.inactive);
+    });
+  });
+
+  group('Acuse de avisos (mock)', () {
+    test('markRead registra el id y readAnnouncementIds lo devuelve', () async {
+      final repo = InMemoryAnnouncementRepository();
+      expect(await repo.readAnnouncementIds('u-1'), isEmpty);
+      await repo.markRead(announcementId: 'a-1', committeeId: 'c-1', userId: 'u-1');
+      final ids = await repo.readAnnouncementIds('u-1');
+      expect(ids, contains('a-1'));
+    });
+  });
+
+  group('Recuperar contraseña por código (mock)', () {
+    test('un código de 6 dígitos es aceptado', () async {
+      final repo = InMemoryAuthRepository();
+      await repo.sendPasswordResetCode(email: 'a@b.com');
+      // No lanza con 6 dígitos.
+      await repo.resetPasswordWithCode(
+          email: 'a@b.com', code: '123456', newPassword: 'nueva123');
+    });
+
+    test('un código con longitud distinta a 6 es rechazado', () async {
+      final repo = InMemoryAuthRepository();
+      expect(
+        () => repo.resetPasswordWithCode(
+            email: 'a@b.com', code: '123', newPassword: 'nueva123'),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
+
+  group('Tipos de notificación nuevos', () {
+    test('los valores nuevos del enum se mapean desde Postgres', () {
+      expect(NotificationType.fromValue('payment_cancelled'),
+          NotificationType.paymentCancelled);
+      expect(NotificationType.fromValue('anomaly_attended'),
+          NotificationType.anomalyAttended);
+      expect(NotificationType.fromValue('announcement_read'),
+          NotificationType.announcementRead);
+      // Desconocido cae en un valor por defecto (no truena).
+      expect(NotificationType.fromValue('xyz'), NotificationType.newAnnouncement);
+    });
+  });
+}
