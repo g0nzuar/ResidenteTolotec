@@ -12,6 +12,7 @@ class Announcement {
     this.createdAt,
     this.isActive = true,
     this.expiresAt,
+    this.isImportant = false,
   });
 
   final String id;
@@ -25,6 +26,10 @@ class Announcement {
   final bool isActive;
   final DateTime? expiresAt;
 
+  /// Aviso importante: se fija arriba en el inicio del vecino, no se puede
+  /// quitar hasta su vigencia, y el push puede ir como persistente (sticky).
+  final bool isImportant;
+
   bool get isVisible =>
       isActive && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
 
@@ -37,6 +42,7 @@ class Announcement {
         createdAt: _date(json['created_at']),
         isActive: json['is_active'] as bool? ?? true,
         expiresAt: _date(json['expires_at']),
+        isImportant: json['is_important'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -48,6 +54,7 @@ class Announcement {
         'created_at': createdAt?.toIso8601String(),
         'is_active': isActive,
         'expires_at': expiresAt?.toIso8601String(),
+        'is_important': isImportant,
       };
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;

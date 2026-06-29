@@ -40,19 +40,23 @@ Future<void> setupForegroundNotifications() async {
   FirebaseMessaging.onMessage.listen((message) {
     final n = message.notification;
     if (n == null) return;
+    // Aviso importante/persistente: notificación fija (no se descarta sola).
+    final important = message.data['important'] == 'true';
     _localPlugin.show(
       n.hashCode,
       n.title,
       n.body,
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           'el_agua_default',
           'Notificaciones de El Agua',
           channelDescription: 'Pagos, avisos, recibos y reportes de tu comité.',
           icon: 'ic_stat_notification',
-          color: Color(0xFF0F766E),
+          color: const Color(0xFF0F766E),
           importance: Importance.high,
           priority: Priority.high,
+          ongoing: important,
+          autoCancel: !important,
         ),
       ),
     );

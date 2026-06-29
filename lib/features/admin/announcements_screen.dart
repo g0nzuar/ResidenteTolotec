@@ -32,16 +32,24 @@ class AnnouncementsScreen extends ConsumerWidget {
       body: avisosAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('No se pudieron cargar los avisos: $e')),
-        data: (avisos) => avisos.isEmpty
-            ? Center(
+        data: (avisos) {
+          if (avisos.isEmpty) {
+            return Center(
                 child: Text('Aún no hay avisos.',
-                    style: TextStyle(fontSize: 16, color: Colors.grey[600])))
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: avisos.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (_, i) => _AnnouncementCard(avisos[i], isStaff: canCreate),
-              ),
+                    style: TextStyle(fontSize: 16, color: Colors.grey[600])));
+          }
+          // Importantes (fijos) primero, luego por fecha más reciente.
+          final sorted = [...avisos]..sort((a, b) {
+              if (a.isImportant != b.isImportant) return a.isImportant ? -1 : 1;
+              return (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
+            });
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: sorted.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (_, i) => _AnnouncementCard(sorted[i], isStaff: canCreate),
+          );
+        },
       ),
     );
   }
@@ -49,39 +57,100 @@ class AnnouncementsScreen extends ConsumerWidget {
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final titleCtrl = TextEditingController();
     final contentCtrl = TextEditingController();
+    DateTime? expira;
+    bool importante = false;
+    final maxDate = DateTime.now().add(const Duration(days: 30));
+
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20, right: 20, top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Nuevo aviso', style: Theme.of(ctx).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título')),
-            const SizedBox(height: 12),
-            TextField(
-              controller: contentCtrl,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Mensaje para la comunidad'),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Publicar aviso'),
-            ),
-          ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20, right: 20, top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Nuevo aviso', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título')),
+              const SizedBox(height: 12),
+              TextField(
+                controller: contentCtrl,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Mensaje para la comunidad'),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: expira != null,
+                title: const Text('Definir vigencia'),
+                subtitle: Text(expira == null
+                    ? 'El aviso deja de mostrarse en la fecha que elijas (máx. 1 mes).'
+                    : 'Vence el ${formatDate(expira)}'),
+                onChanged: (v) async {
+                  if (v == true) {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      firstDate: DateTime.now(),
+                      lastDate: maxDate,
+                      initialDate: DateTime.now().add(const Duration(days: 7)),
+                    );
+                    if (picked != null) setSheet(() => expira = picked);
+                  } else {
+                    // No se puede quitar la vigencia si es importante.
+                    if (!importante) setSheet(() => expira = null);
+                  }
+                },
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: importante,
+                title: const Text('Marcar como importante'),
+                subtitle: const Text('Se fija arriba para los vecinos y no se puede descartar (requiere vigencia).'),
+                onChanged: (v) async {
+                  final on = v ?? false;
+                  if (on && expira == null) {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      firstDate: DateTime.now(),
+                      lastDate: maxDate,
+                      initialDate: DateTime.now().add(const Duration(days: 7)),
+                    );
+                    if (picked == null) return; // sin vigencia no se marca importante
+                    setSheet(() {
+                      expira = picked;
+                      importante = true;
+                    });
+                  } else {
+                    setSheet(() => importante = on);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Publicar aviso'),
+              ),
+            ],
+          ),
         ),
       ),
     );
 
     if (saved != true) return;
     if (titleCtrl.text.trim().isEmpty || contentCtrl.text.trim().isEmpty) return;
+    if (importante && expira == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Un aviso importante necesita una vigencia.')),
+        );
+      }
+      return;
+    }
     final user = ref.read(sessionProvider)!;
     final committeeId = ref.read(activeCommitteeIdProvider)!;
     await ref.read(announcementRepositoryProvider).create(Announcement(
@@ -91,6 +160,8 @@ class AnnouncementsScreen extends ConsumerWidget {
           content: contentCtrl.text.trim(),
           createdById: user.id,
           createdAt: DateTime.now(),
+          expiresAt: expira,
+          isImportant: importante,
         ));
     ref.invalidate(announcementsProvider);
   }
@@ -157,9 +228,32 @@ class _AnnouncementCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (a.isImportant)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade600,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.push_pin, size: 13, color: Colors.white),
+                            SizedBox(width: 4),
+                            Text('Importante', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
                     Text(a.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(a.content),
+                    if (a.expiresAt != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('Vigente hasta el ${formatDate(a.expiresAt)}',
+                            style: TextStyle(fontSize: 12.5, color: Colors.orange.shade800, fontWeight: FontWeight.w600)),
+                      ),
                     if (a.createdAt != null) ...[
                       const SizedBox(height: 6),
                       Row(
