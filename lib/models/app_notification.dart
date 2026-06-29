@@ -9,7 +9,12 @@ enum NotificationType {
   paymentPending('payment_pending'),
   receiptAcknowledged('receipt_acknowledged'),
   anomalyReported('anomaly_reported'),
-  anomalyAttended('anomaly_attended');
+  anomalyAttended('anomaly_attended'),
+  ineSubmitted('ine_submitted'),
+  ineApproved('ine_approved'),
+  ineRejected('ine_rejected'),
+  committeePending('committee_pending'),
+  committeeVerified('committee_verified');
 
   const NotificationType(this.value);
   final String value;

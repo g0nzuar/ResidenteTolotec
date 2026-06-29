@@ -24,8 +24,12 @@ import '../data/supabase/supabase_data_repositories.dart';
 /// inyecta por override cuando `AppConfig.useSupabase` es true; en mock es null.
 final offlineInfraProvider = Provider<OfflineInfra?>((ref) => null);
 
+/// Si la app usa Supabase. Por defecto = [AppConfig.useSupabase] (producción).
+/// Las pruebas lo sobreescriben a `false` para usar repos en memoria sin red.
+final useSupabaseProvider = Provider<bool>((ref) => AppConfig.useSupabase);
+
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AppConfig.useSupabase
+  return ref.watch(useSupabaseProvider)
       ? SupabaseAuthRepository(Supabase.instance.client)
       : InMemoryAuthRepository();
 });
@@ -57,7 +61,7 @@ class _DataRepos {
 }
 
 final _dataReposProvider = Provider<_DataRepos>((ref) {
-  if (!AppConfig.useSupabase) {
+  if (!ref.watch(useSupabaseProvider)) {
     return _DataRepos(
       committee: InMemoryCommitteeRepository(),
       member: InMemoryMemberRepository(),

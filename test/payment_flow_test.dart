@@ -5,10 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aguaadmin/providers/session_providers.dart';
 import 'package:aguaadmin/providers/data_providers.dart';
 import 'package:aguaadmin/providers/payment_actions.dart';
+import 'package:aguaadmin/providers/repository_providers.dart';
 
 void main() {
   test('registrar pago baja el adeudo del vecino y genera recibo', () async {
-    final container = ProviderContainer();
+    // Fuerza repos en memoria (sin Supabase) aunque el default sea producción.
+    final container = ProviderContainer(
+      overrides: [useSupabaseProvider.overrideWithValue(false)],
+    );
     addTearDown(container.dispose);
 
     // Sesión = tesorero de ejemplo (mock).

@@ -5,6 +5,7 @@ import '../models/anomaly_report.dart';
 import '../models/app_notification.dart';
 import '../models/app_user.dart';
 import '../models/committee.dart';
+import '../models/enums.dart';
 import '../models/expense.dart';
 import '../models/legal_document.dart';
 import '../models/member.dart';
@@ -98,9 +99,32 @@ final allUsersProvider = FutureProvider.autoDispose<List<AppUser>>((ref) async {
   return ref.watch(authRepositoryProvider).listAllUsers();
 });
 
+/// Cuentas con INE pendiente de revisión (badge del super usuario).
+final pendingInesCountProvider = Provider.autoDispose<int>((ref) {
+  return ref.watch(allUsersProvider).maybeWhen(
+        data: (users) => users.where((u) => u.ineStatus == IdentityStatus.pending).length,
+        orElse: () => 0,
+      );
+});
+
+/// Comités sin verificar (badge del super usuario).
+final pendingCommitteesCountProvider = Provider.autoDispose<int>((ref) {
+  return ref.watch(allCommitteesProvider).maybeWhen(
+        data: (committees) => committees.where((c) => !c.isVerified).length,
+        orElse: () => 0,
+      );
+});
+
 /// Los 3 textos legales vigentes (Términos/Privacidad/Contrato).
 final legalDocumentsProvider = FutureProvider.autoDispose<List<LegalDocument>>((ref) async {
   return ref.watch(authRepositoryProvider).legalDocuments();
+});
+
+/// ¿El usuario en sesión ya aceptó los textos legales? Gate de primer login.
+final legalAcceptedProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final user = ref.watch(sessionProvider);
+  if (user == null) return true;
+  return ref.watch(authRepositoryProvider).hasAcceptedLegal(user.id);
 });
 
 /// Staff (tesorero/vocal) del comité activo, con badge de INE — lo ve el vecino.

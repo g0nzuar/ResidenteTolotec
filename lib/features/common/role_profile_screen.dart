@@ -47,11 +47,52 @@ class RoleProfileScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.admin),
-          icon: const Icon(Icons.swap_horiz),
-          label: const Text('Volver al tesorero (demo)'),
-        ),
+        if (ref.watch(previewingProvider))
+          FilledButton.icon(
+            onPressed: () => ref.read(sessionProvider.notifier).exitPreview(),
+            icon: const Icon(Icons.shield_outlined),
+            label: const Text('Volver a Super usuario'),
+          )
+        else if (user?.isSuperUser == true)
+          Card(
+            color: theme.colorScheme.surfaceContainerHigh,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.visibility_outlined, size: 20),
+                      const SizedBox(width: 8),
+                      Text('Ver la app como… (auditoría)', style: theme.textTheme.titleMedium),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Previsualiza la app con tu misma cuenta para auditar cada rol.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ActionChip(
+                        label: const Text('Tesorero'),
+                        onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.admin),
+                      ),
+                      ActionChip(
+                        label: const Text('Vocal'),
+                        onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.vocal),
+                      ),
+                      ActionChip(
+                        label: const Text('Vecino'),
+                        onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.member),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => ref.read(sessionProvider.notifier).logout(),

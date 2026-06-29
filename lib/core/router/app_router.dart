@@ -11,6 +11,7 @@ import '../../features/auth/login_screen.dart';
 import '../../features/auth/lock_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
+import '../../features/auth/legal_view.dart';
 import '../../features/admin/admin_shell.dart';
 import '../../features/vocal/vocal_shell.dart';
 import '../../features/member/member_shell.dart';
@@ -77,10 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
       GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
       GoRoute(path: Routes.lock, builder: (_, _) => const LockScreen()),
-      GoRoute(path: Routes.admin, builder: (_, _) => const AdminShell()),
-      GoRoute(path: Routes.vocal, builder: (_, _) => const VocalShell()),
-      GoRoute(path: Routes.member, builder: (_, _) => const MemberShell()),
-      GoRoute(path: Routes.superUser, builder: (_, _) => const SuperUserShell()),
+      GoRoute(path: Routes.admin, builder: (_, _) => const LegalGate(child: AdminShell())),
+      GoRoute(path: Routes.vocal, builder: (_, _) => const LegalGate(child: VocalShell())),
+      GoRoute(path: Routes.member, builder: (_, _) => const LegalGate(child: MemberShell())),
+      GoRoute(path: Routes.superUser, builder: (_, _) => const LegalGate(child: SuperUserShell())),
     ],
   );
 });

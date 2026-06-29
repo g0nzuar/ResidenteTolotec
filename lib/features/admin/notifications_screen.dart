@@ -69,5 +69,10 @@ class _NotificationTile extends ConsumerWidget {
         NotificationType.paymentPending => Icons.schedule,
         NotificationType.anomalyReported => Icons.report_problem_outlined,
         NotificationType.anomalyAttended => Icons.check_circle_outline,
+        NotificationType.ineSubmitted => Icons.badge_outlined,
+        NotificationType.ineApproved => Icons.verified_outlined,
+        NotificationType.ineRejected => Icons.gpp_bad_outlined,
+        NotificationType.committeePending => Icons.pending_actions_outlined,
+        NotificationType.committeeVerified => Icons.verified_user_outlined,
       };
 }

@@ -9,8 +9,10 @@
 ///       --dart-define=SUPABASE_ANON_KEY=sb_publishable_xxx
 abstract class AppConfig {
   /// Si es true, la app usa Supabase (Auth + datos). Si es false, usa mocks.
+  /// Por defecto TRUE (producción). Para desarrollo con datos mock:
+  /// `--dart-define=USE_SUPABASE=false`.
   static const bool useSupabase =
-      bool.fromEnvironment('USE_SUPABASE', defaultValue: false);
+      bool.fromEnvironment('USE_SUPABASE', defaultValue: true);
 
   /// URL del proyecto Supabase. Default = proyecto de desarrollo actual.
   static const String supabaseUrl = String.fromEnvironment(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../models/enums.dart';
 import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
 import 'committee_settings_screen.dart';
@@ -88,51 +87,15 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
-        // DEMO: previsualizar la app con otros roles (solo versión mock).
-        Card(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.visibility_outlined, size: 20),
-                    const SizedBox(width: 8),
-                    Text('Ver la app como… (demo)', style: theme.textTheme.titleMedium),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Es solo una vista previa con TU misma cuenta, por eso verás tu nombre y foto '
-                  'en todos los roles. Para probar de verdad (foto, nombre y acuses por separado), '
-                  'entra con la cuenta de cada vecino.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('Vocal'),
-                      onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.vocal),
-                    ),
-                    ActionChip(
-                      label: const Text('Vecino'),
-                      onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.member),
-                    ),
-                    ActionChip(
-                      label: const Text('Super usuario'),
-                      onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.admin, superUser: true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        // Solo si un super usuario está previsualizando este rol: volver.
+        if (ref.watch(previewingProvider)) ...[
+          FilledButton.icon(
+            onPressed: () => ref.read(sessionProvider.notifier).exitPreview(),
+            icon: const Icon(Icons.shield_outlined),
+            label: const Text('Volver a Super usuario'),
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 12),
+        ],
         OutlinedButton.icon(
           onPressed: () => ref.read(sessionProvider.notifier).logout(),
           icon: const Icon(Icons.logout),

@@ -175,5 +175,13 @@ void main() {
       // Desconocido cae en un valor por defecto (no truena).
       expect(NotificationType.fromValue('xyz'), NotificationType.newAnnouncement);
     });
+
+    test('tipos de verificación (INE/comité) se mapean', () {
+      expect(NotificationType.fromValue('ine_submitted'), NotificationType.ineSubmitted);
+      expect(NotificationType.fromValue('ine_approved'), NotificationType.ineApproved);
+      expect(NotificationType.fromValue('ine_rejected'), NotificationType.ineRejected);
+      expect(NotificationType.fromValue('committee_pending'), NotificationType.committeePending);
+      expect(NotificationType.fromValue('committee_verified'), NotificationType.committeeVerified);
+    });
   });
 }

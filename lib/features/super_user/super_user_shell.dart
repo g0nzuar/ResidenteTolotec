@@ -33,17 +33,38 @@ class _SuperUserShellState extends ConsumerState<SuperUserShell> {
       Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: const RoleProfileScreen()),
     ];
 
+    final pendingInes = ref.watch(pendingInesCountProvider);
+    final pendingCommittees = ref.watch(pendingCommitteesCountProvider);
+
     return Scaffold(
       body: IndexedStack(index: _index, children: bodies),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.public_outlined), selectedIcon: Icon(Icons.public), label: 'Global'),
-          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Comités'),
-          NavigationDestination(icon: Icon(Icons.manage_accounts_outlined), selectedIcon: Icon(Icons.manage_accounts), label: 'Cuentas'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: 'Auditoría'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.public_outlined), selectedIcon: Icon(Icons.public), label: 'Global'),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: pendingCommittees > 0,
+              backgroundColor: Colors.orange,
+              label: Text('$pendingCommittees'),
+              child: const Icon(Icons.groups_outlined),
+            ),
+            selectedIcon: const Icon(Icons.groups),
+            label: 'Comités',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: pendingInes > 0,
+              backgroundColor: Colors.orange,
+              label: Text('$pendingInes'),
+              child: const Icon(Icons.manage_accounts_outlined),
+            ),
+            selectedIcon: const Icon(Icons.manage_accounts),
+            label: 'Cuentas',
+          ),
+          const NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: 'Auditoría'),
+          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
     );
@@ -262,7 +283,7 @@ class _CommitteesScreen extends ConsumerWidget {
                       ].join(' · ')),
                       trailing: c.isVerified
                           ? const VerifiedChip(label: 'Verificado')
-                          : const PendingChip(label: 'Sin verificar'),
+                          : const PendingChip(label: 'Por aprobar'),
                       onTap: () => _toggleVerify(context, ref, c),
                     ),
                   );
@@ -346,11 +367,31 @@ class UsersAdminScreen extends ConsumerWidget {
                             color: AppTheme.primary,
                           ),
                         ),
+                        isThreeLine: u.ineStatus == IdentityStatus.pending,
                         title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text([
-                          if (u.email != null && u.email!.isNotEmpty) u.email!,
-                          if (u.phone.isNotEmpty) u.phone,
-                        ].join(' · ')),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text([
+                              if (u.email != null && u.email!.isNotEmpty) u.email!,
+                              if (u.phone.isNotEmpty) u.phone,
+                            ].join(' · ')),
+                            if (u.ineStatus == IdentityStatus.pending)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.badge_outlined, size: 15, color: Colors.orange.shade800),
+                                    const SizedBox(width: 4),
+                                    Text('INE por revisar',
+                                        style: TextStyle(
+                                            color: Colors.orange.shade800, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
                         trailing: Chip(
                           label: Text(u.isSuperUser ? 'Super usuario' : u.roleDefault.label),
                           backgroundColor: u.isSuperUser ? Colors.amber.shade50 : AppTheme.primarySoft,

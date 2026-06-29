@@ -89,6 +89,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          useSupabaseProvider.overrideWithValue(false),
           authRepositoryProvider.overrideWithValue(_NoSessionAuthRepository()),
           localAuthServiceProvider.overrideWithValue(_FakeLocalAuth()),
         ],

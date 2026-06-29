@@ -40,6 +40,8 @@ class SessionNotifier extends Notifier<AppUser?> {
     // Quita el desbloqueo local: otro usuario en este teléfono no debe heredar el PIN.
     await ref.read(localAuthServiceProvider).clear();
     ref.read(lockProvider.notifier).unlock();
+    _realIdentity = null;
+    ref.read(previewingProvider.notifier).state = false;
     state = null;
   }
 
@@ -106,25 +108,42 @@ class SessionNotifier extends Notifier<AppUser?> {
     await ref.read(authRepositoryProvider).setActiveCommittee(userId: u.id, committeeId: committeeId);
   }
 
-  /// DEMO: cambia el rol de la sesión actual para previsualizar la app como
-  /// vocal/vecino/super sin crear cuentas distintas. Solo para la versión mock.
-  void previewRole(UserRole role, {bool superUser = false}) {
+  AppUser? _realIdentity;
+
+  /// AUDITORÍA (solo super usuario): previsualiza la app como otro rol con la
+  /// misma cuenta. Guarda la identidad real para volver con [exitPreview].
+  void previewRole(UserRole role) {
     final u = state;
-    if (u == null) return;
+    if (u == null || !u.isSuperUser) return;
+    _realIdentity ??= u;
     state = AppUser(
       id: u.id,
       phone: u.phone,
       name: u.name,
       email: u.email,
       photoUrl: u.photoUrl,
-      roleDefault: superUser ? UserRole.admin : role,
+      roleDefault: role,
       activeCommitteeId: u.activeCommitteeId,
-      isSuperUser: superUser,
+      isSuperUser: false, // para que el router lo lleve al shell del rol
+      ineStatus: IdentityStatus.approved, // no bloquear la vista previa
       createdAt: u.createdAt,
       lastLogin: u.lastLogin,
     );
+    ref.read(previewingProvider.notifier).state = true;
+  }
+
+  /// Vuelve a la identidad real de super usuario.
+  void exitPreview() {
+    final real = _realIdentity;
+    if (real == null) return;
+    _realIdentity = null;
+    state = real;
+    ref.read(previewingProvider.notifier).state = false;
   }
 }
+
+/// `true` cuando el super usuario está previsualizando la app como otro rol.
+final previewingProvider = StateProvider<bool>((ref) => false);
 
 final sessionProvider =
     NotifierProvider<SessionNotifier, AppUser?>(SessionNotifier.new);
