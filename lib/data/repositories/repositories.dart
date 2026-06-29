@@ -23,6 +23,7 @@ import '../../models/tariff_change.dart';
 import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
 import '../../models/join_request.dart';
+import '../../models/meeting.dart';
 import '../../models/enums.dart';
 
 /// Resultado de crear la cuenta de app de un vecino (Edge Function `invite-member`).
@@ -201,6 +202,20 @@ abstract interface class AuthRepository {
 
   /// El staff aprueba o rechaza una solicitud (al aprobar, el trigger agrega al padrón).
   Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId});
+
+  // ---- Reuniones (vocal/tesorero) ----
+
+  /// Convoca una reunión; el trigger notifica a los vecinos del comité.
+  Future<Meeting> createMeeting(Meeting meeting);
+
+  /// Reuniones del comité (activas primero).
+  Future<List<Meeting>> meetingsForCommittee(String committeeId);
+
+  /// Finaliza una reunión y guarda quiénes asistieron (para el reporte).
+  Future<void> finishMeeting({required String meetingId, required List<String> attendedMemberIds});
+
+  /// Ids de los miembros que asistieron a una reunión (para el reporte).
+  Future<List<String>> meetingAttendance(String meetingId);
 }
 
 abstract interface class CommitteeRepository {

@@ -77,5 +77,6 @@ class _NotificationTile extends ConsumerWidget {
         NotificationType.joinRequested => Icons.person_add_alt_outlined,
         NotificationType.joinApproved => Icons.how_to_reg_outlined,
         NotificationType.joinRejected => Icons.person_off_outlined,
+        NotificationType.meetingCalled => Icons.groups,
       };
 }

@@ -9,6 +9,7 @@ import '../app_info.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/app_notification.dart';
 import '../../models/expense.dart';
+import '../../models/meeting.dart';
 import '../../models/member.dart';
 import '../../models/receipt.dart';
 
@@ -353,6 +354,64 @@ abstract class PdfService {
               cellStyle: const pw.TextStyle(fontSize: 10),
               data: [
                 for (final r in reads) [r.name, r.isRead ? 'Visto' : 'Sin ver', fecha(r.readAt)],
+              ],
+            ),
+          pw.SizedBox(height: 24),
+          pw.Divider(color: PdfColors.grey300),
+          pw.Center(
+            child: pw.Text(AppInfo.receiptFooter, style: const pw.TextStyle(fontSize: 10, color: _softGrey)),
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  /// Reporte de asistencia a una reunión (para el staff): lista de vecinos que
+  /// asistieron, con el motivo, lugar y fecha de la reunión.
+  static Future<Uint8List> buildMeetingAttendance({
+    required String committeeName,
+    required Meeting meeting,
+    required List<String> attendeeNames,
+    required int totalMembers,
+  }) async {
+    final doc = pw.Document(theme: await _theme());
+    final d = meeting.scheduledAt;
+    final fecha =
+        '${d.day}/${d.month}/${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) => [
+          pw.Text(AppInfo.name,
+              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
+          pw.Text('Reporte de asistencia', style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          pw.SizedBox(height: 4),
+          pw.Text(committeeName),
+          pw.SizedBox(height: 12),
+          _row('Motivo', meeting.reason, emphasize: true),
+          _row('Lugar', meeting.place),
+          _row('Fecha y hora', fecha),
+          pw.SizedBox(height: 12),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(12),
+            decoration: pw.BoxDecoration(color: _primary, borderRadius: pw.BorderRadius.circular(8)),
+            child: pw.Text('${attendeeNames.length} de $totalMembers asistieron',
+                style: pw.TextStyle(color: PdfColors.white, fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          ),
+          pw.SizedBox(height: 16),
+          if (attendeeNames.isEmpty)
+            pw.Text('No se registró asistencia.', style: const pw.TextStyle(color: _softGrey))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: ['#', 'Vecino que asistió'],
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: _primary),
+              cellAlignment: pw.Alignment.centerLeft,
+              cellStyle: const pw.TextStyle(fontSize: 10),
+              data: [
+                for (var i = 0; i < attendeeNames.length; i++) ['${i + 1}', attendeeNames[i]],
               ],
             ),
           pw.SizedBox(height: 24),

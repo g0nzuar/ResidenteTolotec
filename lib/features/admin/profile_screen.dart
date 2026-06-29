@@ -6,6 +6,7 @@ import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
 import 'committee_settings_screen.dart';
 import 'create_committee_screen.dart';
+import 'meetings_screen.dart';
 import 'tariff_screen.dart';
 
 /// Mi perfil (tesorero): datos + foto (obligatoria) y cerrar sesión.
@@ -75,6 +76,14 @@ class ProfileScreen extends ConsumerWidget {
                 title: const Text('Crear otro comité'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _push(context, const CreateCommitteeScreen()),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.groups),
+                title: const Text('Reunirse'),
+                subtitle: const Text('Convocar reunión y pasar lista'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _push(context, const MeetingsScreen()),
               ),
               const Divider(height: 1),
               ListTile(

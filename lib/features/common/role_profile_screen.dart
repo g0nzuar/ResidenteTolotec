@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/avatar_picker.dart';
 import '../../models/enums.dart';
 import '../../providers/session_providers.dart';
+import '../admin/meetings_screen.dart';
 import '../auth/security_screen.dart';
 
 /// Perfil simple para vocal/vecino/super: datos + cerrar sesión, y (en demo)
@@ -46,6 +47,20 @@ class RoleProfileScreen extends ConsumerWidget {
             ),
           ),
         ),
+        if (user?.roleDefault == UserRole.vocal && user?.isSuperUser != true) ...[
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.groups),
+              title: const Text('Reunirse'),
+              subtitle: const Text('Convocar reunión y pasar lista'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MeetingsScreen()),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         if (ref.watch(previewingProvider))
           FilledButton.icon(

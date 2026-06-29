@@ -9,6 +9,7 @@ import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
 import '../../models/legal_document.dart';
+import '../../models/meeting.dart';
 import '../../models/enums.dart';
 
 /// Almacén en memoria con datos de ejemplo.
@@ -43,6 +44,10 @@ class MockStore {
 
   /// Usuarios que ya aceptaron los textos legales (demo).
   final Set<String> legalAcceptedUserIds = {};
+
+  /// Reuniones y su asistencia (demo).
+  final List<Meeting> meetings = [];
+  final Map<String, Set<String>> attendanceByMeeting = {};
 
   /// Avisos marcados como vistos (demo: por el usuario en sesión).
   final Set<String> announcementReadIds = {};

@@ -9,6 +9,7 @@ import '../models/enums.dart';
 import '../models/expense.dart';
 import '../models/join_request.dart';
 import '../models/legal_document.dart';
+import '../models/meeting.dart';
 import '../models/member.dart';
 import '../models/payment.dart';
 import '../models/receipt.dart';
@@ -164,6 +165,13 @@ final pendingJoinRequestsProvider = FutureProvider.autoDispose<List<JoinRequest>
 /// Conteo de solicitudes pendientes (badge del staff).
 final pendingJoinRequestsCountProvider = Provider.autoDispose<int>((ref) {
   return ref.watch(pendingJoinRequestsProvider).maybeWhen(data: (l) => l.length, orElse: () => 0);
+});
+
+/// Reuniones del comité activo (activas primero).
+final committeeMeetingsProvider = FutureProvider.autoDispose<List<Meeting>>((ref) async {
+  final committeeId = ref.watch(activeCommitteeIdProvider);
+  if (committeeId == null) return const [];
+  return ref.watch(authRepositoryProvider).meetingsForCommittee(committeeId);
 });
 
 /// Notificaciones del usuario en sesión (incluye acuses recibidos por el admin).

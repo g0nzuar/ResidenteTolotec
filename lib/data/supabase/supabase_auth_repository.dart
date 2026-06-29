@@ -7,6 +7,7 @@ import '../../models/committee.dart';
 import '../../models/enums.dart';
 import '../../models/legal_document.dart';
 import '../../models/join_request.dart';
+import '../../models/meeting.dart';
 import '../../models/staff_profile.dart';
 import '../repositories/repositories.dart';
 
@@ -368,5 +369,42 @@ class SupabaseAuthRepository implements AuthRepository {
       'decided_at': DateTime.now().toUtc().toIso8601String(),
       'decided_by': byUserId,
     }).eq('request_id', requestId);
+  }
+
+  @override
+  Future<Meeting> createMeeting(Meeting meeting) async {
+    final row = await _client.from('meetings').insert(meeting.toJson()).select().single();
+    return Meeting.fromJson(row);
+  }
+
+  @override
+  Future<List<Meeting>> meetingsForCommittee(String committeeId) async {
+    final rows = await _client
+        .from('meetings')
+        .select()
+        .eq('committee_id', committeeId)
+        .order('status') // 'active' < 'finished'
+        .order('scheduled_at', ascending: false);
+    return (rows as List).map((r) => Meeting.fromJson(r as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<void> finishMeeting({required String meetingId, required List<String> attendedMemberIds}) async {
+    if (attendedMemberIds.isNotEmpty) {
+      await _client.from('meeting_attendance').upsert(
+            [for (final id in attendedMemberIds) {'meeting_id': meetingId, 'member_id': id}],
+            onConflict: 'meeting_id,member_id',
+          );
+    }
+    await _client.from('meetings').update({
+      'status': 'finished',
+      'finished_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('meeting_id', meetingId);
+  }
+
+  @override
+  Future<List<String>> meetingAttendance(String meetingId) async {
+    final rows = await _client.from('meeting_attendance').select('member_id').eq('meeting_id', meetingId);
+    return (rows as List).map((r) => (r as Map<String, dynamic>)['member_id'] as String).toList();
   }
 }

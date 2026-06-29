@@ -13,6 +13,7 @@ import '../../models/tariff_change.dart';
 import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
 import '../../models/join_request.dart';
+import '../../models/meeting.dart';
 import '../../models/enums.dart';
 import '../repositories/repositories.dart';
 import 'mock_store.dart';
@@ -242,6 +243,45 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId}) async {}
+
+  @override
+  Future<Meeting> createMeeting(Meeting meeting) async {
+    _store.meetings.add(meeting);
+    return meeting;
+  }
+
+  @override
+  Future<List<Meeting>> meetingsForCommittee(String committeeId) async => _store.meetings
+      .where((m) => m.committeeId == committeeId)
+      .toList()
+    ..sort((a, b) {
+      if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
+      return b.scheduledAt.compareTo(a.scheduledAt);
+    });
+
+  @override
+  Future<void> finishMeeting({required String meetingId, required List<String> attendedMemberIds}) async {
+    _store.attendanceByMeeting[meetingId] = attendedMemberIds.toSet();
+    final i = _store.meetings.indexWhere((m) => m.id == meetingId);
+    if (i != -1) {
+      final m = _store.meetings[i];
+      _store.meetings[i] = Meeting(
+        id: m.id,
+        committeeId: m.committeeId,
+        reason: m.reason,
+        place: m.place,
+        scheduledAt: m.scheduledAt,
+        createdById: m.createdById,
+        status: 'finished',
+        createdAt: m.createdAt,
+        finishedAt: DateTime.now(),
+      );
+    }
+  }
+
+  @override
+  Future<List<String>> meetingAttendance(String meetingId) async =>
+      (_store.attendanceByMeeting[meetingId] ?? const <String>{}).toList();
 
   @override
   Future<List<StaffProfile>> committeeStaff(String committeeId) async {

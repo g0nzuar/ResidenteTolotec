@@ -12,6 +12,7 @@ import 'package:aguaadmin/models/committee.dart';
 import 'package:aguaadmin/models/enums.dart';
 import 'package:aguaadmin/models/join_request.dart';
 import 'package:aguaadmin/models/legal_document.dart';
+import 'package:aguaadmin/models/meeting.dart';
 import 'package:aguaadmin/models/staff_profile.dart';
 import 'package:aguaadmin/providers/lock_providers.dart';
 import 'package:aguaadmin/providers/repository_providers.dart';
@@ -87,6 +88,14 @@ class _NoSessionAuthRepository implements AuthRepository {
   Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async => const [];
   @override
   Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId}) async {}
+  @override
+  Future<Meeting> createMeeting(Meeting meeting) async => meeting;
+  @override
+  Future<List<Meeting>> meetingsForCommittee(String committeeId) async => const [];
+  @override
+  Future<void> finishMeeting({required String meetingId, required List<String> attendedMemberIds}) async {}
+  @override
+  Future<List<String>> meetingAttendance(String meetingId) async => const [];
 }
 
 /// LocalAuthService falso: sin plugin nativo (no hay PIN) para que el splash no
