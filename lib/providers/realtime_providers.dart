@@ -81,6 +81,32 @@ final realtimeWatcherProvider = Provider.autoDispose<void>((ref) {
         ref.invalidate(membersProvider);
       },
     );
+
+    // Solicitudes para unirse (badge en vivo del tesorero/vocal).
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'committee_join_requests',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'committee_id',
+        value: committeeId,
+      ),
+      callback: (_) => ref.invalidate(pendingJoinRequestsProvider),
+    );
+
+    // Reuniones del comité (lista en vivo para staff y vecinos).
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'meetings',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'committee_id',
+        value: committeeId,
+      ),
+      callback: (_) => ref.invalidate(committeeMeetingsProvider),
+    );
   }
 
   channel.subscribe();

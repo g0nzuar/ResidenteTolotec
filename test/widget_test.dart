@@ -85,6 +85,10 @@ class _NoSessionAuthRepository implements AuthRepository {
   @override
   Future<List<Committee>> myMemberCommittees() async => const [];
   @override
+  Future<void> unfollowCommittee(String committeeId) async {}
+  @override
+  Future<void> cancelJoinRequest(String committeeId) async {}
+  @override
   Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async => const [];
   @override
   Future<void> decideJoinRequest({required String requestId, required bool approved, required String byUserId}) async {}

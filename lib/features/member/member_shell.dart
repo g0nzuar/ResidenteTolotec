@@ -75,6 +75,8 @@ class _MemberHome extends ConsumerWidget {
           ref.invalidate(activeCommitteeProvider);
           ref.invalidate(announcementsProvider);
           ref.invalidate(committeeAnomaliesProvider);
+          ref.invalidate(committeeMeetingsProvider);
+          ref.invalidate(myMemberCommitteesProvider);
           ref.invalidate(myNotificationsProvider);
         },
         child: ListView(
@@ -174,6 +176,94 @@ class _MemberHome extends ConsumerWidget {
               icon: const Icon(Icons.report_problem_outlined, color: AppTheme.danger),
               label: const Text('Reportar anomalía'),
             ),
+          // 1) Avisos del comité (importantes fijados arriba, con badge).
+          const SizedBox(height: 20),
+          Text('Avisos del comité', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (avisos.isEmpty)
+            Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
+          else
+            for (final a in ([...avisos]..sort((x, y) {
+              if (x.isImportant != y.isImportant) return x.isImportant ? -1 : 1;
+              return (y.createdAt ?? DateTime(0)).compareTo(x.createdAt ?? DateTime(0));
+            })))
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  isThreeLine: true,
+                  leading: Icon(Icons.campaign_outlined, color: a.isImportant ? Colors.red.shade600 : null),
+                  title: Row(
+                    children: [
+                      Expanded(child: Text(a.title)),
+                      if (a.isImportant)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.red.shade600, borderRadius: BorderRadius.circular(20)),
+                          child: const Text('Importante',
+                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                        ),
+                    ],
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      if (a.expiresAt != null)
+                        Text('Vigente hasta el ${formatDate(a.expiresAt)}',
+                            style: TextStyle(fontSize: 12, color: Colors.orange.shade800, fontWeight: FontWeight.w600)),
+                      if (a.createdAt != null)
+                        Text('Publicado el ${formatDateTime(a.createdAt)}',
+                            style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                    ],
+                  ),
+                ),
+              ),
+          // 2) Reuniones del comité (más reciente a más antigua).
+          const SizedBox(height: 20),
+          Text('Reuniones', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ref.watch(committeeMeetingsProvider).when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (e, _) => Text('No se pudieron cargar las reuniones.',
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                data: (meetings) {
+                  if (meetings.isEmpty) {
+                    return Text('Sin reuniones convocadas.',
+                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant));
+                  }
+                  final sorted = [...meetings]..sort((x, y) => y.scheduledAt.compareTo(x.scheduledAt));
+                  return Column(
+                    children: [
+                      for (final m in sorted)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            isThreeLine: true,
+                            leading: Icon(m.isActive ? Icons.event : Icons.event_available,
+                                color: m.isActive ? AppTheme.primary : Colors.grey),
+                            title: Text(m.reason),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(m.place),
+                                Text(formatDateTime(m.scheduledAt),
+                                    style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                              ],
+                            ),
+                            trailing: Text(m.isActive ? 'Próxima' : 'Realizada',
+                                style: TextStyle(
+                                    color: m.isActive ? AppTheme.primary : Colors.grey,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+          // 3) Mis reportes (al final).
           if (member != null) ...[
             const SizedBox(height: 20),
             Text('Mis reportes', style: theme.textTheme.titleMedium),
@@ -228,33 +318,6 @@ class _MemberHome extends ConsumerWidget {
                         ),
                 ),
           ],
-          const SizedBox(height: 20),
-          Text('Avisos del comité', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          if (avisos.isEmpty)
-            Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
-          else
-            for (final a in avisos)
-              Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  isThreeLine: a.createdAt != null,
-                  leading: const Icon(Icons.campaign_outlined),
-                  title: Text(a.title),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(a.content, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      if (a.createdAt != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text('Publicado el ${formatDateTime(a.createdAt)}',
-                              style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
         ],
       ),
       ),
@@ -296,17 +359,24 @@ class _MyPaymentsTab extends ConsumerWidget {
       appBar: AppBar(title: const Text('Mis pagos')),
       body: member == null
           ? const Center(child: CircularProgressIndicator())
-          : ref.watch(memberReceiptsProvider(member.id)).when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
-              data: (receipts) => receipts.isEmpty
-                  ? Center(child: Text('Aún no tienes recibos.', style: TextStyle(color: Colors.grey[600])))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: receipts.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) => _ReceiptTile(receipt: receipts[i], member: member),
-                    ),
+          : RefreshIndicator(
+              onRefresh: () async => ref.invalidate(memberReceiptsProvider(member.id)),
+              child: ref.watch(memberReceiptsProvider(member.id)).when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('Error: $e')),
+                data: (receipts) => receipts.isEmpty
+                    ? ListView(children: [
+                        const SizedBox(height: 160),
+                        Center(child: Text('Aún no tienes recibos.', style: TextStyle(color: Colors.grey[600]))),
+                      ])
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: receipts.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) => _ReceiptTile(receipt: receipts[i], member: member),
+                      ),
+              ),
             ),
     );
   }

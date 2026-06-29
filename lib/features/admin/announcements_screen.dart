@@ -29,27 +29,37 @@ class AnnouncementsScreen extends ConsumerWidget {
               label: const Text('Nuevo aviso'),
             )
           : null,
-      body: avisosAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar los avisos: $e')),
-        data: (avisos) {
-          if (avisos.isEmpty) {
-            return Center(
-                child: Text('Aún no hay avisos.',
-                    style: TextStyle(fontSize: 16, color: Colors.grey[600])));
-          }
-          // Importantes (fijos) primero, luego por fecha más reciente.
-          final sorted = [...avisos]..sort((a, b) {
-              if (a.isImportant != b.isImportant) return a.isImportant ? -1 : 1;
-              return (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
-            });
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: sorted.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _AnnouncementCard(sorted[i], isStaff: canCreate),
-          );
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(announcementsProvider);
+          ref.invalidate(myAnnouncementReadIdsProvider);
         },
+        child: avisosAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('No se pudieron cargar los avisos: $e')),
+          data: (avisos) {
+            if (avisos.isEmpty) {
+              return ListView(children: [
+                const SizedBox(height: 160),
+                Center(
+                    child: Text('Aún no hay avisos.',
+                        style: TextStyle(fontSize: 16, color: Colors.grey[600]))),
+              ]);
+            }
+            // Importantes (fijos) primero, luego por fecha más reciente.
+            final sorted = [...avisos]..sort((a, b) {
+                if (a.isImportant != b.isImportant) return a.isImportant ? -1 : 1;
+                return (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
+              });
+            return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              itemCount: sorted.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => _AnnouncementCard(sorted[i], isStaff: canCreate),
+            );
+          },
+        ),
       ),
     );
   }

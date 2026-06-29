@@ -360,6 +360,22 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> unfollowCommittee(String committeeId) async {
+    await _client.rpc('leave_committee', params: {'cid': committeeId});
+  }
+
+  @override
+  Future<void> cancelJoinRequest(String committeeId) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return;
+    await _client
+        .from('committee_join_requests')
+        .delete()
+        .eq('committee_id', committeeId)
+        .eq('user_id', uid);
+  }
+
+  @override
   Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async {
     final rows = await _client
         .from('committee_join_requests')

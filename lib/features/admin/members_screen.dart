@@ -79,19 +79,26 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        _showDelinquent ? 'Nadie debe. ¡Buen trabajo!' : 'Sin vecinos al corriente.',
-                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              child: RefreshIndicator(
+                onRefresh: () async => ref.invalidate(membersProvider),
+                child: filtered.isEmpty
+                    ? ListView(children: [
+                        const SizedBox(height: 160),
+                        Center(
+                          child: Text(
+                            _showDelinquent ? 'Nadie debe. ¡Buen trabajo!' : 'Sin vecinos al corriente.',
+                            style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                          ),
+                        ),
+                      ])
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) => _MemberTile(member: filtered[i]),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => _MemberTile(member: filtered[i]),
-                    ),
+              ),
             ),
           ],
         );

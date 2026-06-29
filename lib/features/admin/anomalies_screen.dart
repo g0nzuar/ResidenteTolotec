@@ -21,23 +21,27 @@ class AnomaliesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Anomalías reportadas')),
-      body: anomaliesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
-        data: (list) => list.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('Sin anomalías reportadas.',
-                      textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(committeeAnomaliesProvider),
+        child: anomaliesAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
+          data: (list) => list.isEmpty
+              ? ListView(children: [
+                  const SizedBox(height: 160),
+                  Center(
+                    child: Text('Sin anomalías reportadas.',
+                        textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
+                  ),
+                ])
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => _AnomalyTile(list[i]),
                 ),
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (_, i) => _AnomalyTile(list[i]),
-              ),
+        ),
       ),
     );
   }

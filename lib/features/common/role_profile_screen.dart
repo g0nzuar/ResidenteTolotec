@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/avatar_picker.dart';
 import '../../models/enums.dart';
 import '../../providers/session_providers.dart';
+import '../admin/join_requests_screen.dart';
 import '../admin/meetings_screen.dart';
 import '../auth/security_screen.dart';
 
@@ -49,6 +50,17 @@ class RoleProfileScreen extends ConsumerWidget {
         ),
         if (user?.roleDefault == UserRole.vocal && user?.isSuperUser != true) ...[
           const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.person_add_alt),
+              title: const Text('Solicitudes para unirse'),
+              subtitle: const Text('Aprobar vecinos que quieren seguir el comité'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const JoinRequestsScreen()),
+              ),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.groups),

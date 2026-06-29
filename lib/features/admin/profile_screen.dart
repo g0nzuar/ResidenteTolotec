@@ -6,6 +6,7 @@ import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
 import 'committee_settings_screen.dart';
 import 'create_committee_screen.dart';
+import 'join_requests_screen.dart';
 import 'meetings_screen.dart';
 import 'tariff_screen.dart';
 
@@ -76,6 +77,14 @@ class ProfileScreen extends ConsumerWidget {
                 title: const Text('Crear otro comité'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _push(context, const CreateCommitteeScreen()),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.person_add_alt),
+                title: const Text('Solicitudes para unirse'),
+                subtitle: const Text('Aprobar vecinos que quieren seguir tu comité'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _push(context, const JoinRequestsScreen()),
               ),
               const Divider(height: 1),
               ListTile(

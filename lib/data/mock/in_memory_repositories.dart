@@ -239,6 +239,12 @@ class InMemoryAuthRepository implements AuthRepository {
       .toList();
 
   @override
+  Future<void> unfollowCommittee(String committeeId) async {}
+
+  @override
+  Future<void> cancelJoinRequest(String committeeId) async {}
+
+  @override
   Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async => const [];
 
   @override

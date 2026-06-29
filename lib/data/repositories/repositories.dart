@@ -197,6 +197,13 @@ abstract interface class AuthRepository {
   /// Comités a los que el vecino YA pertenece (para cambiar de comité activo).
   Future<List<Committee>> myMemberCommittees();
 
+  /// El vecino deja de seguir un comité: desvincula su cuenta (la ficha y el
+  /// historial se conservan en el padrón). Reversible.
+  Future<void> unfollowCommittee(String committeeId);
+
+  /// El vecino cancela su solicitud pendiente para unirse a un comité.
+  Future<void> cancelJoinRequest(String committeeId);
+
   /// Solicitudes pendientes de un comité (vista del staff).
   Future<List<JoinRequest>> pendingJoinRequests(String committeeId);
 

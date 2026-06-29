@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/mexico.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/verification.dart';
 import '../../models/join_request.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
@@ -29,15 +28,57 @@ class _CommitteeDiscoveryScreenState extends ConsumerState<CommitteeDiscoveryScr
     super.dispose();
   }
 
+  void _refresh() {
+    ref.invalidate(discoverCommitteesProvider((state: _state, search: _search)));
+    ref.invalidate(myMemberCommitteesProvider);
+  }
+
   Future<void> _follow(DiscoverableCommittee c) async {
     final user = ref.read(sessionProvider);
     try {
       await ref.read(authRepositoryProvider).requestToJoin(committeeId: c.id, name: user?.name);
-      ref.invalidate(discoverCommitteesProvider((state: _state, search: _search)));
+      _refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Solicitud enviada. El tesorero la revisará.')),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
+    }
+  }
+
+  Future<void> _cancel(DiscoverableCommittee c) async {
+    try {
+      await ref.read(authRepositoryProvider).cancelJoinRequest(c.id);
+      _refresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Solicitud cancelada.')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
+    }
+  }
+
+  Future<void> _unfollow(DiscoverableCommittee c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Dejar de seguir'),
+        content: Text('Dejarás de ver "${c.name}" desde tu cuenta. Tu historial se '
+            'conserva y puedes volver a seguirlo después.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Dejar de seguir')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(authRepositoryProvider).unfollowCommittee(c.id);
+      _refresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dejaste de seguir el comité.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
@@ -130,12 +171,28 @@ class _CommitteeDiscoveryScreenState extends ConsumerState<CommitteeDiscoveryScr
     );
   }
 
+  // Área de acción de ancho fijo: evita que la lista "salte" entre botón y chip.
   Widget _trailingFor(DiscoverableCommittee c) {
-    if (c.isMember) return const VerifiedChip(label: 'Miembro');
-    if (c.isPending) return const PendingChip(label: 'En revisión');
-    return FilledButton(
-      onPressed: () => _follow(c),
-      child: const Text('Seguir'),
-    );
+    final Widget child;
+    if (c.isMember) {
+      child = OutlinedButton(
+        style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: () => _unfollow(c),
+        child: const Text('Siguiendo', maxLines: 1),
+      );
+    } else if (c.isPending) {
+      child = OutlinedButton(
+        style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: () => _cancel(c),
+        child: const Text('Cancelar', maxLines: 1),
+      );
+    } else {
+      child = FilledButton(
+        style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12)),
+        onPressed: () => _follow(c),
+        child: const Text('Seguir', maxLines: 1),
+      );
+    }
+    return SizedBox(width: 116, height: 40, child: Center(child: child));
   }
 }

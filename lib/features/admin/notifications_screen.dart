@@ -17,17 +17,24 @@ class NotificationsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Notificaciones')),
-      body: notifsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
-        data: (notifs) => notifs.isEmpty
-            ? Center(child: Text('Sin notificaciones.', style: TextStyle(color: Colors.grey[600])))
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: notifs.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => _NotificationTile(notifs[i]),
-              ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(myNotificationsProvider),
+        child: notifsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
+          data: (notifs) => notifs.isEmpty
+              ? ListView(children: [
+                  const SizedBox(height: 160),
+                  Center(child: Text('Sin notificaciones.', style: TextStyle(color: Colors.grey[600]))),
+                ])
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: notifs.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) => _NotificationTile(notifs[i]),
+                ),
+        ),
       ),
     );
   }
