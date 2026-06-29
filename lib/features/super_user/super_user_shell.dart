@@ -11,6 +11,7 @@ import '../../models/legal_document.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../common/role_profile_screen.dart';
+import 'super_committee_screen.dart';
 
 /// Contenedor del Super Usuario (José): administración global y auditoría.
 class SuperUserShell extends ConsumerStatefulWidget {
@@ -230,37 +231,6 @@ class _LegalDocEditScreenState extends ConsumerState<_LegalDocEditScreen> {
 class _CommitteesScreen extends ConsumerWidget {
   const _CommitteesScreen();
 
-  Future<void> _toggleVerify(BuildContext context, WidgetRef ref, Committee c) async {
-    final verify = !c.isVerified;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(verify ? 'Verificar comité' : 'Quitar verificación'),
-        content: Text(verify
-            ? '¿Confirmas que "${c.name}" es un comité real y legítimo? Los vecinos verán el badge "Comité verificado".'
-            : 'El comité "${c.name}" dejará de mostrarse como verificado y volverá a aparecer la leyenda de advertencia.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(verify ? 'Verificar' : 'Quitar')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ref.read(authRepositoryProvider).setCommitteeVerified(committeeId: c.id, verified: verify);
-      ref.invalidate(allCommitteesProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(verify ? 'Comité verificado' : 'Verificación retirada')),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo: $e')));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final committeesAsync = ref.watch(allCommitteesProvider);
@@ -297,7 +267,9 @@ class _CommitteesScreen extends ConsumerWidget {
                       trailing: c.isVerified
                           ? const VerifiedChip(label: 'Verificado')
                           : const PendingChip(label: 'Por aprobar'),
-                      onTap: () => _toggleVerify(context, ref, c),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SuperCommitteeScreen(committee: c)),
+                      ),
                     ),
                   );
                 },
@@ -308,42 +280,91 @@ class _CommitteesScreen extends ConsumerWidget {
   }
 }
 
-class _AuditScreen extends ConsumerWidget {
+class _AuditScreen extends ConsumerStatefulWidget {
   const _AuditScreen();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AuditScreen> createState() => _AuditScreenState();
+}
+
+class _AuditScreenState extends ConsumerState<_AuditScreen> {
+  String? _committeeFilter; // null = todos
+
+  @override
+  Widget build(BuildContext context) {
     final paymentsAsync = ref.watch(allPaymentsProvider);
+    final committeesById = <String, Committee>{
+      for (final c in ref.watch(allCommitteesProvider).valueOrNull ?? const <Committee>[]) c.id: c,
+    };
     return Scaffold(
       appBar: AppBar(title: const Text('Auditoría de pagos')),
       body: paymentsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('No se pudo cargar: $e')),
-        data: (payments) => payments.isEmpty
-            ? Center(child: Text('Sin movimientos.', style: TextStyle(color: Colors.grey[600])))
-            : ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: payments.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  final p = payments[i];
-                  return Card(
-                    child: ListTile(
-                      leading: Icon(
-                        p.isCancelled ? Icons.cancel : Icons.check_circle,
-                        color: p.isCancelled ? Colors.grey : Colors.green,
-                      ),
-                      title: Text('\$${p.amount.toStringAsFixed(0)} · ${p.monthCovered}'),
-                      subtitle: Text([
-                        p.method.label,
-                        '${p.paymentDate.day}/${p.paymentDate.month}/${p.paymentDate.year}',
-                        if (p.isPendingSync) 'pendiente de sincronizar',
-                        if (p.isCancelled) 'ANULADO: ${p.cancellationReason ?? ''}',
-                      ].join(' · ')),
-                    ),
-                  );
-                },
+        data: (allPayments) {
+          final payments = _committeeFilter == null
+              ? allPayments
+              : allPayments.where((p) => p.committeeId == _committeeFilter).toList();
+          final committees = committeesById.values.toList()..sort((a, b) => a.name.compareTo(b.name));
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _committeeFilter,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Filtrar por comité',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.filter_list),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('Todos los comités')),
+                    for (final c in committees) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+                  ],
+                  onChanged: (v) => setState(() => _committeeFilter = v),
+                ),
               ),
+              Expanded(
+                child: payments.isEmpty
+                    ? Center(child: Text('Sin movimientos.', style: TextStyle(color: Colors.grey[600])))
+                    : RefreshIndicator(
+                        onRefresh: () async {
+                          ref.invalidate(allPaymentsProvider);
+                          ref.invalidate(allCommitteesProvider);
+                        },
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          itemCount: payments.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, i) {
+                            final p = payments[i];
+                            final committeeName = committeesById[p.committeeId]?.name ?? 'Comité';
+                            return Card(
+                              child: ListTile(
+                                leading: Icon(
+                                  p.isCancelled ? Icons.cancel : Icons.check_circle,
+                                  color: p.isCancelled ? Colors.grey : Colors.green,
+                                ),
+                                isThreeLine: true,
+                                title: Text('\$${p.amount.toStringAsFixed(0)} · ${p.monthCovered}'),
+                                subtitle: Text([
+                                  committeeName,
+                                  p.method.label,
+                                  '${p.paymentDate.day}/${p.paymentDate.month}/${p.paymentDate.year}',
+                                  if (p.isPendingSync) 'pendiente de sincronizar',
+                                  if (p.isCancelled) 'ANULADO: ${p.cancellationReason ?? ''}',
+                                ].join(' · ')),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -357,6 +378,9 @@ class UsersAdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usersAsync = ref.watch(allUsersProvider);
+    final committeesById = <String, Committee>{
+      for (final c in ref.watch(allCommitteesProvider).valueOrNull ?? const <Committee>[]) c.id: c,
+    };
     return Scaffold(
       appBar: AppBar(title: const Text('Cuentas')),
       body: usersAsync.when(
@@ -381,7 +405,8 @@ class UsersAdminScreen extends ConsumerWidget {
                             color: AppTheme.primary,
                           ),
                         ),
-                        isThreeLine: u.ineStatus == IdentityStatus.pending,
+                        isThreeLine: u.ineStatus == IdentityStatus.pending ||
+                            (u.activeCommitteeId != null && committeesById[u.activeCommitteeId] != null),
                         title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,6 +415,9 @@ class UsersAdminScreen extends ConsumerWidget {
                               if (u.email != null && u.email!.isNotEmpty) u.email!,
                               if (u.phone.isNotEmpty) u.phone,
                             ].join(' · ')),
+                            if (u.activeCommitteeId != null && committeesById[u.activeCommitteeId] != null)
+                              Text('Comité: ${committeesById[u.activeCommitteeId]!.name}',
+                                  style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
                             if (u.ineStatus == IdentityStatus.pending)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
@@ -535,6 +563,39 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
             const SizedBox(height: 8),
             _IneReviewSection(user: widget.user),
           ],
+          Builder(builder: (_) {
+            final all = ref.watch(allCommitteesProvider).valueOrNull ?? const <Committee>[];
+            final byId = <String, Committee>{
+              for (final c in all.where((c) => c.adminId == widget.user.id)) c.id: c,
+              if (widget.user.activeCommitteeId != null)
+                for (final c in all.where((c) => c.id == widget.user.activeCommitteeId)) c.id: c,
+            };
+            final shown = byId.values.toList();
+            if (shown.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
+                const Divider(),
+                const SizedBox(height: 8),
+                const Text('Comités de esta cuenta', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const SizedBox(height: 8),
+                for (final c in shown)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: const Icon(Icons.groups_outlined, color: AppTheme.primary),
+                      title: Text(c.name),
+                      subtitle: Text(c.adminId == widget.user.id ? 'Tesorero' : 'Miembro'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SuperCommitteeScreen(committee: c)),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          }),
           const SizedBox(height: 32),
           FilledButton.icon(
             onPressed: _saving ? null : _save,

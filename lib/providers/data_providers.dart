@@ -43,6 +43,12 @@ final memberPaymentsProvider =
   return ref.watch(paymentRepositoryProvider).byMember(memberId);
 });
 
+/// Miembros (padrón) de un comité por id — para la vista del super usuario.
+final membersByCommitteeProvider =
+    FutureProvider.autoDispose.family<List<Member>, String>((ref, committeeId) async {
+  return ref.watch(memberRepositoryProvider).byCommittee(committeeId);
+});
+
 /// Avisos visibles del comité activo (dashboard).
 final announcementsProvider = FutureProvider.autoDispose<List<Announcement>>((ref) async {
   final committeeId = ref.watch(activeCommitteeIdProvider);
