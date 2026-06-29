@@ -130,19 +130,22 @@ class MeetingsScreen extends ConsumerWidget {
                       textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
                 ),
               )
-            : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(committeeMeetingsProvider),
-                child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: meetings.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) => _MeetingCard(
-                    meeting: meetings[i],
-                    onReport: () => _report(context, ref, meetings[i]),
+            : Builder(builder: (context) {
+                final shown = meetingsForDisplay(meetings);
+                return RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(committeeMeetingsProvider),
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: shown.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) => _MeetingCard(
+                      meeting: shown[i],
+                      onReport: () => _report(context, ref, shown[i]),
+                    ),
                   ),
-                ),
-              ),
+                );
+              }),
       ),
     );
   }

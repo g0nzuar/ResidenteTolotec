@@ -7,6 +7,7 @@ import '../../providers/session_providers.dart';
 import '../admin/anomalies_screen.dart';
 import '../admin/announcements_screen.dart';
 import '../admin/join_requests_screen.dart';
+import '../admin/meetings_screen.dart';
 import '../admin/members_screen.dart';
 import '../admin/notifications_screen.dart';
 import '../auth/ine_upload_screen.dart';
@@ -68,6 +69,13 @@ class _VocalHome extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Inicio'),
         actions: [
+          IconButton(
+            tooltip: 'Reunirse',
+            icon: const Icon(Icons.groups_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MeetingsScreen()),
+            ),
+          ),
           const JoinRequestsBadgeButton(),
           const AnomaliesBadgeButton(),
           IconButton(

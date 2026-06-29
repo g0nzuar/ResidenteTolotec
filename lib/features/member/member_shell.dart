@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/verification.dart';
+import '../../models/announcement.dart';
+import '../../models/meeting.dart';
 import '../../models/member.dart';
 import '../../models/receipt.dart';
 import '../../providers/data_providers.dart';
@@ -17,20 +19,18 @@ import 'committee_discovery_screen.dart';
 import 'committee_profile_screen.dart';
 import 'report_anomaly_screen.dart';
 
+/// Pestaña activa del vecino. Externamente (al tocar una notificación) se puede
+/// llevar al vecino a "Mis pagos" (1) o "Avisos" (2).
+final memberShellTabProvider = StateProvider<int>((ref) => 0);
+
 /// Contenedor del Vecino: su estado, sus recibos (con acuse), avisos y perfil.
-class MemberShell extends ConsumerStatefulWidget {
+class MemberShell extends ConsumerWidget {
   const MemberShell({super.key});
 
   @override
-  ConsumerState<MemberShell> createState() => _MemberShellState();
-}
-
-class _MemberShellState extends ConsumerState<MemberShell> {
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeWatcherProvider); // escucha en vivo (Realtime)
+    final index = ref.watch(memberShellTabProvider);
     final bodies = <Widget>[
       const _MemberHome(),
       const _MyPaymentsTab(),
@@ -39,10 +39,10 @@ class _MemberShellState extends ConsumerState<MemberShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: bodies),
+      body: IndexedStack(index: index, children: bodies),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) => ref.read(memberShellTabProvider.notifier).state = i,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Inicio'),
           NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Mis pagos'),
@@ -183,10 +183,7 @@ class _MemberHome extends ConsumerWidget {
           if (avisos.isEmpty)
             Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
           else
-            for (final a in ([...avisos]..sort((x, y) {
-              if (x.isImportant != y.isImportant) return x.isImportant ? -1 : 1;
-              return (y.createdAt ?? DateTime(0)).compareTo(x.createdAt ?? DateTime(0));
-            })))
+            for (final a in announcementsForDisplay(avisos))
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
@@ -234,7 +231,7 @@ class _MemberHome extends ConsumerWidget {
                     return Text('Sin reuniones convocadas.',
                         style: TextStyle(color: theme.colorScheme.onSurfaceVariant));
                   }
-                  final sorted = [...meetings]..sort((x, y) => y.scheduledAt.compareTo(x.scheduledAt));
+                  final sorted = meetingsForDisplay(meetings);
                   return Column(
                     children: [
                       for (final m in sorted)

@@ -50,3 +50,12 @@ class Meeting {
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }
+
+/// Para mostrar: todas las activas/próximas + solo las últimas 5 finalizadas,
+/// de la más reciente a la más antigua.
+List<Meeting> meetingsForDisplay(List<Meeting> all) {
+  int byDateDesc(Meeting a, Meeting b) => b.scheduledAt.compareTo(a.scheduledAt);
+  final active = all.where((m) => m.isActive).toList()..sort(byDateDesc);
+  final finished = all.where((m) => !m.isActive).toList()..sort(byDateDesc);
+  return [...active, ...finished.take(5)];
+}

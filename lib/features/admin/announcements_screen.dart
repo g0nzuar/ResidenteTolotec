@@ -46,11 +46,8 @@ class AnnouncementsScreen extends ConsumerWidget {
                         style: TextStyle(fontSize: 16, color: Colors.grey[600]))),
               ]);
             }
-            // Importantes (fijos) primero, luego por fecha más reciente.
-            final sorted = [...avisos]..sort((a, b) {
-                if (a.isImportant != b.isImportant) return a.isImportant ? -1 : 1;
-                return (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
-              });
+            // Vigentes (importantes arriba) + solo los últimos 5 vencidos.
+            final sorted = announcementsForDisplay(avisos);
             return ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),

@@ -11,6 +11,7 @@ import 'admin_dashboard_screen.dart';
 import 'anomalies_screen.dart';
 import 'create_committee_screen.dart';
 import 'join_requests_screen.dart';
+import 'meetings_screen.dart';
 import 'members_screen.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
@@ -57,17 +58,24 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           children: [
             Image.asset(AppInfo.logoAsset, width: 32, height: 32),
             const SizedBox(width: 8),
-            Text(AppInfo.name, style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
+            Flexible(
+              child: Text(AppInfo.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
+            ),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Reunirse',
+            icon: const Icon(Icons.groups_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MeetingsScreen()),
+            ),
+          ),
           const JoinRequestsBadgeButton(),
           const AnomaliesBadgeButton(),
           _NotificationsButton(),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => setState(() => _index = _tabs.length - 1), // Perfil
-          ),
         ],
       ),
       body: IndexedStack(index: _index, children: [for (final t in _tabs) t.$4]),

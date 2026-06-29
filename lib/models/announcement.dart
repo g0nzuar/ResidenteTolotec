@@ -33,6 +33,13 @@ class Announcement {
   bool get isVisible =>
       isActive && (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
 
+  /// Vigencia efectiva: si el aviso no trae fecha, se asume 8 días desde su
+  /// publicación (regla de producto para clasificar vigentes vs vencidos).
+  DateTime get effectiveExpiry =>
+      expiresAt ?? (createdAt ?? DateTime.now()).add(const Duration(days: 8));
+
+  bool get isCurrentlyValid => isActive && effectiveExpiry.isAfter(DateTime.now());
+
   factory Announcement.fromJson(Map<String, dynamic> json) => Announcement(
         id: json['announcement_id'] as String,
         committeeId: json['committee_id'] as String,
@@ -58,4 +65,19 @@ class Announcement {
       };
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+}
+
+/// Para mostrar: todos los avisos vigentes (importantes fijados arriba) + solo
+/// los últimos 5 vencidos, de la más reciente a la más antigua. Vigencia 8 días
+/// por defecto para los que no traen fecha.
+List<Announcement> announcementsForDisplay(List<Announcement> all) {
+  int byDateDesc(Announcement a, Announcement b) =>
+      (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0));
+  final valid = all.where((a) => a.isCurrentlyValid).toList()
+    ..sort((a, b) {
+      if (a.isImportant != b.isImportant) return a.isImportant ? -1 : 1;
+      return byDateDesc(a, b);
+    });
+  final expired = all.where((a) => !a.isCurrentlyValid).toList()..sort(byDateDesc);
+  return [...valid, ...expired.take(5)];
 }

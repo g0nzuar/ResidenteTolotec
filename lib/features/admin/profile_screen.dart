@@ -5,7 +5,6 @@ import '../../core/theme/app_theme.dart';
 import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
 import 'committee_settings_screen.dart';
-import 'create_committee_screen.dart';
 import 'join_requests_screen.dart';
 import 'meetings_screen.dart';
 import 'tariff_screen.dart';
@@ -70,13 +69,6 @@ class ProfileScreen extends ConsumerWidget {
                 title: const Text('Datos del comité'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _push(context, const CommitteeSettingsScreen()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.add_business_outlined),
-                title: const Text('Crear otro comité'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _push(context, const CreateCommitteeScreen()),
               ),
               const Divider(height: 1),
               ListTile(

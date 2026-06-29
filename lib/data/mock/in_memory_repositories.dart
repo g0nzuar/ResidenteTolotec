@@ -486,7 +486,7 @@ class InMemoryAnnouncementRepository implements AnnouncementRepository {
 
   @override
   Future<List<Announcement>> byCommittee(String committeeId) async => _store.announcements
-      .where((a) => a.committeeId == committeeId && a.isVisible)
+      .where((a) => a.committeeId == committeeId && a.isActive)
       .toList()
     ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
 

@@ -131,10 +131,10 @@ Estas no son obvias desde el código y son la razón de ser del producto:
 
 Anti-features de v1 (ver brief §"Lo que NO debe tener"): cobro en línea, chat entre vecinos, login social, multi-idioma, votaciones. No los implementes aunque parezcan útiles.
 
-## Roles (multi-tenant)
+## Roles
 
 Cuatro roles con permisos distintos — el control de acceso es central (RLS en Supabase + chequeos en `role_service`):
-- **Tesorero/Admin** — dueño del comité, ve todo de su(s) comité(s). Un tesorero puede tener **varios comités**.
-- **Vocal** — registra pagos y ve avisos; NO ve reportes financieros ni gestión.
-- **Vecino** — solo su cuenta, sus pagos y avisos; botón "acuse recibido" en recibos.
-- **Super Usuario (José)** — acceso global de auditoría (`is_super_user`).
+- **Tesorero/Admin** — dueño de **UN** comité (relación 1:1, migr 043: `unique(committees.admin_id)`). Puede editarlo pero **no crear otro ni eliminarlo** (solo el super borra). "Crear comité" solo aparece en el onboarding (cuando aún no tiene comité).
+- **Vocal** — registra pagos y ve avisos; NO ve reportes financieros ni gestión; **no modifica datos del comité**. Pertenece a un solo comité.
+- **Vecino** — su cuenta, pagos y avisos; "acuse recibido" en recibos. **Sí puede seguir varios comités** (propiedades en distintas localidades) — el 1:1 es solo para el staff.
+- **Super Usuario (José)** — acceso global de auditoría (`is_super_user`); único que puede borrar comités y editar cualquiera.

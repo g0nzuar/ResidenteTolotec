@@ -267,8 +267,9 @@ class SupabaseAnnouncementRepository implements AnnouncementRepository {
         .eq('committee_id', committeeId)
         .eq('is_active', true)
         .order('created_at', ascending: false);
-    // isVisible además respeta la fecha de expiración.
-    return rows.map(Announcement.fromJson).where((a) => a.isVisible).toList();
+    // Devuelve todos los activos (incluidos los vencidos); la UI muestra los
+    // vigentes + solo los últimos 5 vencidos (announcementsForDisplay).
+    return rows.map(Announcement.fromJson).toList();
   }
 
   @override
