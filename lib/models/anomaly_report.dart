@@ -65,9 +65,9 @@ class AnomalyReport {
         'details': details,
         'status': status,
         'attended_by_id': attendedById,
-        'attended_at': attendedAt?.toIso8601String(),
+        'attended_at': attendedAt?.toUtc().toIso8601String(),
         'created_by_id': createdById,
-        'created_at': createdAt?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
       };
 
   AnomalyReport attend({required String byUserId, DateTime? at}) => AnomalyReport(

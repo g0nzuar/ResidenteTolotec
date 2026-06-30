@@ -90,6 +90,6 @@ class Member {
         'status': status.value,
         'debt_total': debtTotal,
         'months_past_due': monthsPastDue,
-        'date_joined': dateJoined?.toIso8601String(),
+        'date_joined': dateJoined?.toUtc().toIso8601String(),
       };
 }

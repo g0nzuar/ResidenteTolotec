@@ -169,7 +169,7 @@ class SupabasePaymentRepository implements PaymentRepository {
   @override
   Future<Payment> register(Payment payment) async {
     // En modo online el pago queda sincronizado al insertarse.
-    final row = _insertable(payment.toJson())..['synced_at'] = DateTime.now().toIso8601String();
+    final row = _insertable(payment.toJson())..['synced_at'] = DateTime.now().toUtc().toIso8601String();
     final inserted = await _client.from('payments').insert(row).select().single();
     return Payment.fromJson(inserted);
   }
@@ -224,7 +224,7 @@ class SupabaseReceiptRepository implements ReceiptRepository {
     final row = await _client
         .from('receipts')
         .update({
-          'acknowledged_at': DateTime.now().toIso8601String(),
+          'acknowledged_at': DateTime.now().toUtc().toIso8601String(),
           'acknowledged_by_id': byUserId,
         })
         .eq('receipt_id', receiptId)
@@ -288,7 +288,7 @@ class SupabaseAnnouncementRepository implements AnnouncementRepository {
       'announcement_id': announcementId,
       'committee_id': committeeId,
       'user_id': userId,
-      'read_at': DateTime.now().toIso8601String(),
+      'read_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
 
@@ -323,7 +323,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
   Future<AppNotification> markRead(String notificationId) async {
     final row = await _client
         .from('notifications')
-        .update({'is_read': true, 'read_at': DateTime.now().toIso8601String()})
+        .update({'is_read': true, 'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('notification_id', notificationId)
         .select()
         .single();
@@ -392,7 +392,7 @@ class SupabaseAnomalyRepository implements AnomalyRepository {
         .update({
           'status': 'attended',
           'attended_by_id': byUserId,
-          'attended_at': DateTime.now().toIso8601String(),
+          'attended_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('anomaly_id', anomalyId)
         .select()

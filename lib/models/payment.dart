@@ -80,7 +80,7 @@ class Payment {
         'committee_id': committeeId,
         'member_id': memberId,
         'amount': amount,
-        'payment_date': paymentDate.toIso8601String(),
+        'payment_date': paymentDate.toUtc().toIso8601String(),
         'month_covered': monthCovered,
         'registered_by_id': registeredById,
         'payment_method': method.value,
@@ -88,6 +88,6 @@ class Payment {
         'is_cancelled': isCancelled,
         'cancellation_reason': cancellationReason,
         'cancelled_by_id': cancelledById,
-        'synced_at': syncedAt?.toIso8601String(),
+        'synced_at': syncedAt?.toUtc().toIso8601String(),
       };
 }

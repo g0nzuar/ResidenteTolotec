@@ -96,8 +96,8 @@ class AppNotification {
         'committee_id': committeeId,
         'data': data,
         'is_read': isRead,
-        'created_at': createdAt?.toIso8601String(),
-        'read_at': readAt?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
+        'read_at': readAt?.toUtc().toIso8601String(),
       };
 
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;

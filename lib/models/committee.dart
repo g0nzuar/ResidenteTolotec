@@ -119,7 +119,7 @@ class Committee {
         'emergency_contact': emergencyContact,
         'subscription_tier': subscriptionTier.value,
         'is_active': isActive,
-        'created_at': createdAt?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
       };
 
   static DateTime? value(Object? v) => v is String ? DateTime.tryParse(v) : null;

@@ -40,6 +40,6 @@ class TariffChange {
         'new_amount': newAmount,
         'changed_by_id': changedById,
         'reason': reason,
-        'created_at': changedAt?.toIso8601String(),
+        'created_at': changedAt?.toUtc().toIso8601String(),
       };
 }

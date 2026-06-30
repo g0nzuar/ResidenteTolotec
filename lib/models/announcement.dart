@@ -58,9 +58,9 @@ class Announcement {
         'title': title,
         'content': content,
         'created_by_id': createdById,
-        'created_at': createdAt?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
         'is_active': isActive,
-        'expires_at': expiresAt?.toIso8601String(),
+        'expires_at': expiresAt?.toUtc().toIso8601String(),
         'is_important': isImportant,
       };
 

@@ -113,8 +113,8 @@ class AppUser {
         'role_default': roleDefault.value,
         'active_committee_id': activeCommitteeId,
         'is_super_user': isSuperUser,
-        'created_at': createdAt?.toIso8601String(),
-        'last_login': lastLogin?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
+        'last_login': lastLogin?.toUtc().toIso8601String(),
       };
 }
 

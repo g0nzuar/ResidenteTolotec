@@ -40,8 +40,8 @@ class Expense {
         'category': category.value,
         'description': description,
         'amount': amount,
-        'expense_date': expenseDate.toIso8601String(),
+        'expense_date': expenseDate.toUtc().toIso8601String(),
         'registered_by_id': registeredById,
-        'created_at': createdAt?.toIso8601String(),
+        'created_at': createdAt?.toUtc().toIso8601String(),
       };
 }

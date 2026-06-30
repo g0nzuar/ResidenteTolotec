@@ -118,10 +118,10 @@ class Receipt {
         'description': description,
         'details': details,
         'pdf_url': pdfUrl,
-        'generated_at': generatedAt?.toIso8601String(),
+        'generated_at': generatedAt?.toUtc().toIso8601String(),
         'sent_via': sentVia,
-        'sent_at': sentAt?.toIso8601String(),
-        'acknowledged_at': acknowledgedAt?.toIso8601String(),
+        'sent_at': sentAt?.toUtc().toIso8601String(),
+        'acknowledged_at': acknowledgedAt?.toUtc().toIso8601String(),
         'acknowledged_by_id': acknowledgedById,
       };
 
