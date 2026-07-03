@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aguaadmin/core/format.dart';
 import 'package:aguaadmin/core/validators.dart';
+import 'package:aguaadmin/core/pdf/pdf_service.dart';
 import 'package:aguaadmin/core/widgets/phone_field.dart';
 import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
 import 'package:aguaadmin/models/enums.dart';
@@ -182,6 +183,28 @@ void main() {
       expect(NotificationType.fromValue('ine_rejected'), NotificationType.ineRejected);
       expect(NotificationType.fromValue('committee_pending'), NotificationType.committeePending);
       expect(NotificationType.fromValue('committee_verified'), NotificationType.committeeVerified);
+    });
+  });
+
+  group('Derechos ARCO (LFPDPPP)', () {
+    test('exportMyData (mock) devuelve el perfil del titular', () async {
+      final auth = InMemoryAuthRepository();
+      final export = await auth.exportMyData();
+      expect(export.profile.name, isNotEmpty);
+      expect(export.generatedAt, isNotNull);
+    });
+
+    test('deleteMyAccount (mock) se completa sin lanzar', () async {
+      final auth = InMemoryAuthRepository();
+      await expectLater(auth.deleteMyAccount(), completes);
+    });
+
+    test('el PDF de exportación de datos genera bytes', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final auth = InMemoryAuthRepository();
+      final export = await auth.exportMyData();
+      final bytes = await PdfService.buildDataExport(export);
+      expect(bytes.lengthInBytes, greaterThan(0));
     });
   });
 }

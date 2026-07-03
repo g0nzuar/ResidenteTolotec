@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/ids.dart';
 import '../../models/enums.dart';
 import '../../models/expense.dart';
 import '../../providers/data_providers.dart';
-import '../../providers/repository_providers.dart';
-import '../../providers/session_providers.dart';
+import 'view_models/expenses_view_model.dart';
 
 /// Gastos del comité: registrar y ver historial (cloro, luz, fontanero…).
 class ExpensesScreen extends ConsumerWidget {
@@ -104,20 +102,11 @@ class ExpensesScreen extends ConsumerWidget {
     );
 
     if (saved != true) return;
-    final amount = double.tryParse(amountCtrl.text.trim());
-    if (amount == null || amount <= 0 || descCtrl.text.trim().isEmpty) return;
-    final user = ref.read(sessionProvider)!;
-    final committeeId = ref.read(activeCommitteeIdProvider)!;
-    await ref.read(expenseRepositoryProvider).add(Expense(
-          id: newId(),
-          committeeId: committeeId,
+    await ref.read(addExpenseProvider).call(
           category: category,
-          description: descCtrl.text.trim(),
-          amount: amount,
-          expenseDate: DateTime.now(),
-          registeredById: user.id,
-        ));
-    ref.invalidate(expensesProvider);
+          description: descCtrl.text,
+          rawAmount: amountCtrl.text,
+        );
   }
 }
 

@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/validators.dart';
 import '../../core/widgets/phone_field.dart';
 import '../../models/member.dart';
-import '../../providers/data_providers.dart';
-import '../../providers/repository_providers.dart';
+import 'view_models/edit_member_view_model.dart';
 
 /// Editar los datos de un vecino del padrón (tesorero o vocal). El número de toma
 /// no se edita aquí (es su identificador visible).
@@ -22,17 +20,8 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
   late final _name = TextEditingController(text: widget.member.name);
   late final _address = TextEditingController(text: widget.member.address ?? '');
   late final _email = TextEditingController(text: widget.member.email ?? '');
-  late final _phone = TextEditingController();
-  late String _dial;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final split = splitInternationalPhone(widget.member.phone);
-    _dial = split.dialCode;
-    _phone.text = split.localNumber;
-  }
+  late final _phone =
+      TextEditingController(text: splitInternationalPhone(widget.member.phone).localNumber);
 
   @override
   void dispose() {
@@ -44,30 +33,21 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().isEmpty) return _snack('Escribe el nombre del vecino');
-    if (_address.text.trim().isEmpty) return _snack('La dirección es obligatoria');
-    final emailErr = Validators.emailError(_email.text, required: false);
-    if (emailErr != null) return _snack(emailErr);
-    final phoneErr = Validators.phoneError(_phone.text, required: false);
-    if (phoneErr != null) return _snack(phoneErr);
-
-    setState(() => _saving = true);
-    final phone = _phone.text.trim().isEmpty ? null : composeInternationalPhone(_dial, _phone.text);
-    try {
-      await ref.read(memberRepositoryProvider).update(widget.member.copyWith(
-            name: _name.text.trim(),
-            address: _address.text.trim(),
-            email: _email.text.trim().isEmpty ? null : _email.text.trim(),
-            phone: phone,
-          ));
-      ref.invalidate(membersProvider);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Datos del vecino actualizados')));
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      _snack('No se pudo guardar: $e');
+    final result = await ref.read(editMemberViewModelProvider(widget.member).notifier).submit(
+          name: _name.text.trim(),
+          address: _address.text.trim(),
+          email: _email.text.trim(),
+          rawPhone: _phone.text.trim(),
+        );
+    if (!mounted) return;
+    switch (result.status) {
+      case EditMemberStatus.validationError:
+      case EditMemberStatus.failed:
+        _snack(result.message ?? 'No se pudo guardar');
+      case EditMemberStatus.saved:
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Datos del vecino actualizados')));
+        Navigator.of(context).pop();
     }
   }
 
@@ -75,6 +55,8 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(editMemberViewModelProvider(widget.member));
+    final vm = ref.read(editMemberViewModelProvider(widget.member).notifier);
     return Scaffold(
       appBar: AppBar(title: const Text('Editar vecino')),
       body: ListView(
@@ -96,17 +78,17 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
           const _Label('Teléfono / WhatsApp (opcional)'),
           PhoneField(
             controller: _phone,
-            dialCode: _dial,
-            onDialCodeChanged: (d) => setState(() => _dial = d),
+            dialCode: state.dial,
+            onDialCodeChanged: vm.setDial,
           ),
           const SizedBox(height: 28),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: AppTheme.primary),
-            onPressed: _saving ? null : _save,
-            icon: _saving
+            onPressed: state.submitting ? null : _save,
+            icon: state.submitting
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Guardando...' : 'Guardar cambios'),
+            label: Text(state.submitting ? 'Guardando...' : 'Guardar cambios'),
           ),
         ],
       ),

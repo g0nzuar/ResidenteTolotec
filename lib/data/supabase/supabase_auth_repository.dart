@@ -8,6 +8,7 @@ import '../../models/enums.dart';
 import '../../models/legal_document.dart';
 import '../../models/join_request.dart';
 import '../../models/meeting.dart';
+import '../../models/my_data_export.dart';
 import '../../models/staff_profile.dart';
 import '../repositories/repositories.dart';
 
@@ -434,5 +435,126 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<List<String>> meetingAttendance(String meetingId) async {
     final rows = await _client.from('meeting_attendance').select('member_id').eq('meeting_id', meetingId);
     return (rows as List).map((r) => (r as Map<String, dynamic>)['member_id'] as String).toList();
+  }
+
+  // ---- Derechos ARCO ----
+
+  DateTime? _parseDate(Object? v) =>
+      (v is String && v.isNotEmpty) ? DateTime.tryParse(v)?.toLocal() : null;
+
+  @override
+  Future<MyDataExport> exportMyData() async {
+    final authUser = _client.auth.currentUser;
+    if (authUser == null) throw StateError('No hay sesión');
+    final uid = authUser.id;
+    final profile = await _profileFor(authUser);
+
+    // Membresías del titular (padrón) con nombre del comité.
+    final memberRows = await _client
+        .from('committee_members')
+        .select('member_id, address, status, committees(name)')
+        .eq('user_id', uid);
+    final memberships = <MyMembershipRow>[];
+    final memberIds = <String>[];
+    for (final r in (memberRows as List)) {
+      final m = r as Map<String, dynamic>;
+      memberIds.add(m['member_id'] as String);
+      memberships.add(MyMembershipRow(
+        committeeName: (m['committees'] as Map?)?['name'] as String? ?? '',
+        address: m['address'] as String? ?? '',
+        status: m['status'] as String? ?? '',
+      ));
+    }
+
+    // Pagos y recibos del titular (solo los suyos, vía member_id).
+    final payments = <MyPaymentRow>[];
+    final receipts = <MyReceiptRow>[];
+    if (memberIds.isNotEmpty) {
+      final payRows = await _client
+          .from('payments')
+          .select('payment_date, amount, month_covered, payment_method, is_cancelled, committees(name)')
+          .inFilter('member_id', memberIds)
+          .order('payment_date', ascending: false);
+      for (final r in (payRows as List)) {
+        final p = r as Map<String, dynamic>;
+        payments.add(MyPaymentRow(
+          committeeName: (p['committees'] as Map?)?['name'] as String? ?? '',
+          date: _parseDate(p['payment_date']),
+          amount: (p['amount'] as num?)?.toDouble() ?? 0,
+          monthCovered: p['month_covered'] as String? ?? '',
+          method: p['payment_method'] as String? ?? '',
+          cancelled: p['is_cancelled'] as bool? ?? false,
+        ));
+      }
+      final recRows = await _client
+          .from('receipts')
+          .select('generated_at, description, acknowledged_at, committees(name)')
+          .inFilter('member_id', memberIds)
+          .order('generated_at', ascending: false);
+      for (final r in (recRows as List)) {
+        final rc = r as Map<String, dynamic>;
+        receipts.add(MyReceiptRow(
+          committeeName: (rc['committees'] as Map?)?['name'] as String? ?? '',
+          date: _parseDate(rc['generated_at']),
+          description: rc['description'] as String? ?? '',
+          acknowledged: rc['acknowledged_at'] != null,
+        ));
+      }
+    }
+
+    // Consentimientos legales aceptados.
+    final consentRows = await _client
+        .from('legal_acceptances')
+        .select('doc_type, version, accepted_at')
+        .eq('user_id', uid)
+        .order('accepted_at');
+    final consents = [
+      for (final r in (consentRows as List))
+        MyConsentRow(
+          docType: (r as Map<String, dynamic>)['doc_type'] as String? ?? '',
+          version: (r['version'] as num?)?.toInt() ?? 0,
+          acceptedAt: _parseDate(r['accepted_at']),
+        ),
+    ];
+
+    // Marca el derecho de acceso ejercido.
+    await _client.from('users').update({
+      'data_exported_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('user_id', uid);
+
+    return MyDataExport(
+      profile: profile,
+      memberships: memberships,
+      payments: payments,
+      receipts: receipts,
+      consents: consents,
+      generatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    try {
+      final res = await _client.functions.invoke('delete-account');
+      final data = res.data;
+      if (data is Map && data['code'] == 'owns_committee') {
+        throw AccountOwnsCommitteeException(
+            data['error']?.toString() ?? const AccountOwnsCommitteeException().message);
+      }
+      if (data is Map && data['error'] != null) {
+        throw StateError(data['error'].toString());
+      }
+    } on FunctionException catch (e) {
+      // Según la versión del SDK, un 4xx puede llegar como excepción.
+      final details = e.details;
+      if (details is Map && details['code'] == 'owns_committee') {
+        throw AccountOwnsCommitteeException(
+            details['error']?.toString() ?? const AccountOwnsCommitteeException().message);
+      }
+      final msg = (details is Map ? details['error']?.toString() : null) ?? 'No se pudo eliminar la cuenta';
+      throw StateError(msg);
+    }
+    // Cuenta anonimizada y login deshabilitado: cerrar la sesión local.
+    await _client.auth.signOut();
   }
 }

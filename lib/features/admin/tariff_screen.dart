@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/enums.dart';
 import '../../providers/data_providers.dart';
-import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
+import 'view_models/tariff_view_model.dart';
 
 /// Cuota y periodicidad del comité. Cambiar la cuota registra el cambio en el
 /// historial (audit trail) para poder explicarlo en la asamblea.
@@ -125,17 +125,11 @@ class TariffScreen extends ConsumerWidget {
     );
 
     if (saved != true) return;
-    final amount = double.tryParse(amountCtrl.text.trim());
-    if (amount == null || amount <= 0) return;
-    final user = ref.read(sessionProvider)!;
-    await ref.read(committeeRepositoryProvider).changeTariff(
+    await ref.read(changeTariffProvider).call(
           committee: committee,
-          newAmount: amount,
+          rawAmount: amountCtrl.text,
           frequency: frequency,
-          byUserId: user.id,
-          reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
+          reason: reasonCtrl.text,
         );
-    ref.invalidate(activeCommitteeProvider);
-    ref.invalidate(tariffHistoryProvider);
   }
 }

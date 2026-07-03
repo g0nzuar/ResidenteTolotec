@@ -11,6 +11,7 @@ import '../../models/app_notification.dart';
 import '../../models/expense.dart';
 import '../../models/meeting.dart';
 import '../../models/member.dart';
+import '../../models/my_data_export.dart';
 import '../../models/receipt.dart';
 
 /// Genera y comparte/imprime PDFs (recibos y reportes).
@@ -435,6 +436,95 @@ abstract class PdfService {
   /// Abre la vista de impresión del sistema.
   static Future<void> printDoc(Uint8List bytes) =>
       Printing.layoutPdf(onLayout: (_) async => bytes);
+
+  /// PDF con los **datos personales del titular** (derecho de acceso ARCO).
+  /// Incluye perfil, membresías del padrón, pagos, recibos y consentimientos.
+  static Future<Uint8List> buildDataExport(MyDataExport data) async {
+    final doc = pw.Document(theme: await _theme());
+    String d(DateTime? x) => x == null ? '—' : '${x.day}/${x.month}/${x.year}';
+    const methodLabel = {'cash': 'Efectivo', 'transfer': 'Transferencia', 'check': 'Cheque'};
+    const statusLabel = {'active': 'Activo', 'inactive': 'Inactivo', 'delinquent': 'Moroso'};
+    const docLabel = {'terms': 'Términos', 'privacy': 'Privacidad', 'contract': 'Deslinde'};
+    final p = data.profile;
+
+    pw.Widget section(String title) => pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 20, bottom: 8),
+          child: pw.Text(title, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+        );
+    pw.Widget table(List<String> headers, List<List<String>> rows, String emptyMsg) => rows.isEmpty
+        ? pw.Text(emptyMsg, style: const pw.TextStyle(color: _softGrey))
+        : pw.TableHelper.fromTextArray(
+            headers: headers,
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            headerDecoration: const pw.BoxDecoration(color: _primary),
+            cellAlignment: pw.Alignment.centerLeft,
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            data: rows,
+          );
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) => [
+          pw.Text(AppInfo.name,
+              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
+          pw.Text('Mis datos personales',
+              style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          pw.SizedBox(height: 4),
+          pw.Text('Generado el ${d(data.generatedAt)}'),
+          section('Datos de la cuenta'),
+          _row('Nombre', p.name),
+          if (p.email != null && p.email!.isNotEmpty) _row('Correo', p.email!),
+          if (p.phone.isNotEmpty) _row('Teléfono', p.phone),
+          _row('Rol', p.isSuperUser ? 'Super usuario' : p.roleDefault.label),
+          section('Mis fichas en el padrón'),
+          table(
+            ['Comité', 'Dirección', 'Estado'],
+            [for (final m in data.memberships) [m.committeeName, m.address, statusLabel[m.status] ?? m.status]],
+            'Sin fichas en ningún comité.',
+          ),
+          section('Mis pagos'),
+          table(
+            ['Comité', 'Fecha', 'Periodo', 'Monto', 'Método', 'Estado'],
+            [
+              for (final x in data.payments)
+                [
+                  x.committeeName,
+                  d(x.date),
+                  x.monthCovered,
+                  '\$${x.amount.toStringAsFixed(2)}',
+                  methodLabel[x.method] ?? x.method,
+                  x.cancelled ? 'Anulado' : 'Válido',
+                ],
+            ],
+            'Sin pagos registrados.',
+          ),
+          section('Mis recibos'),
+          table(
+            ['Comité', 'Fecha', 'Descripción', 'Acuse'],
+            [
+              for (final r in data.receipts)
+                [r.committeeName, d(r.date), r.description, r.acknowledged ? 'Sí' : 'No'],
+            ],
+            'Sin recibos.',
+          ),
+          section('Consentimientos aceptados'),
+          table(
+            ['Documento', 'Versión', 'Fecha'],
+            [for (final c in data.consents) [docLabel[c.docType] ?? c.docType, 'v${c.version}', d(c.acceptedAt)]],
+            'Sin consentimientos registrados.',
+          ),
+          pw.SizedBox(height: 24),
+          pw.Divider(color: PdfColors.grey300),
+          pw.Center(
+            child: pw.Text(AppInfo.receiptFooter,
+                style: const pw.TextStyle(fontSize: 10, color: _softGrey)),
+          ),
+        ],
+      ),
+    );
+    return doc.save();
+  }
 
   /// Referencia corta y legible a partir del id (UUID largo o id mock corto).
   static String _shortRef(String id) {

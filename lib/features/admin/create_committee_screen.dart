@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_info.dart';
-import '../../core/ids.dart';
 import '../../core/mexico.dart';
 import '../../core/theme/app_theme.dart';
-import '../../models/committee.dart';
 import '../../models/enums.dart';
-import '../../providers/data_providers.dart';
-import '../../providers/repository_providers.dart';
-import '../../providers/session_providers.dart';
+import 'view_models/create_committee_view_model.dart';
 
 /// Crear un comité. Se usa tanto en el onboarding (primer comité obligatorio)
 /// como para que el tesorero agregue otro comité (multi-tenant).
@@ -29,9 +25,6 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   final _municipality = TextEditingController();
   final _locality = TextEditingController();
   final _tariff = TextEditingController(text: '150');
-  String? _state;
-  BillingFrequency _frequency = BillingFrequency.monthly;
-  bool _saving = false;
 
   @override
   void dispose() {
@@ -44,48 +37,29 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   }
 
   Future<void> _create() async {
-    final name = _name.text.trim();
-    final tariff = double.tryParse(_tariff.text.trim());
-    if (name.isEmpty || tariff == null || tariff <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Escribe el nombre y una cuota válida')),
-      );
-      return;
-    }
-    setState(() => _saving = true);
-    final user = ref.read(sessionProvider)!;
-    final committee = Committee(
-      id: newId(),
-      name: name,
-      adminId: user.id,
-      tariffAmount: tariff,
-      location: _location.text.trim().isEmpty ? null : _location.text.trim(),
-      state: _state,
-      municipality: _municipality.text.trim().isEmpty ? null : _municipality.text.trim(),
-      locality: _locality.text.trim().isEmpty ? null : _locality.text.trim(),
-      billingFrequency: _frequency,
-      createdAt: DateTime.now(),
-    );
-    try {
-      await ref.read(committeeRepositoryProvider).create(committee);
-      await ref.read(sessionProvider.notifier).setActiveCommittee(committee.id);
-      ref.invalidate(myCommitteesProvider);
-      ref.invalidate(activeCommitteeProvider);
-      if (!mounted) return;
-      if (!widget.isOnboarding) Navigator.of(context).pop();
-    } catch (e) {
-      // Nunca dejar el botón "Creando..." colgado: liberar y mostrar el error.
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo crear el comité: $e')),
-      );
+    final result = await ref.read(createCommitteeViewModelProvider.notifier).submit(
+          name: _name.text.trim(),
+          rawTariff: _tariff.text.trim(),
+          location: _location.text.trim(),
+          municipality: _municipality.text.trim(),
+          locality: _locality.text.trim(),
+        );
+    if (!mounted) return;
+    switch (result.status) {
+      case CreateCommitteeStatus.validationError:
+      case CreateCommitteeStatus.failed:
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(result.message ?? 'No se pudo crear el comité')));
+      case CreateCommitteeStatus.created:
+        if (!widget.isOnboarding) Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final vmState = ref.watch(createCommitteeViewModelProvider);
+    final vm = ref.read(createCommitteeViewModelProvider.notifier);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isOnboarding,
@@ -110,11 +84,11 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           const SizedBox(height: 16),
           const _Label('Estado'),
           DropdownButtonFormField<String>(
-            initialValue: _state,
+            initialValue: vmState.state,
             isExpanded: true,
             decoration: const InputDecoration(hintText: 'Elige tu estado'),
             items: [for (final s in mexicanStates) DropdownMenuItem(value: s, child: Text(s))],
-            onChanged: (v) => setState(() => _state = v),
+            onChanged: vm.setState,
           ),
           const SizedBox(height: 16),
           const _Label('Municipio'),
@@ -135,21 +109,21 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           const SizedBox(height: 16),
           const _Label('Periodicidad de cobro'),
           DropdownButtonFormField<BillingFrequency>(
-            initialValue: _frequency,
+            initialValue: vmState.frequency,
             items: [
               for (final f in BillingFrequency.values)
                 DropdownMenuItem(value: f, child: Text(f.label)),
             ],
-            onChanged: (v) => setState(() => _frequency = v ?? _frequency),
+            onChanged: (v) => vm.setFrequency(v ?? vmState.frequency),
           ),
           const SizedBox(height: 28),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: AppTheme.primary),
-            onPressed: _saving ? null : _create,
-            icon: _saving
+            onPressed: vmState.submitting ? null : _create,
+            icon: vmState.submitting
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.check),
-            label: Text(_saving ? 'Creando...' : 'Crear comité'),
+            label: Text(vmState.submitting ? 'Creando...' : 'Crear comité'),
           ),
         ],
       ),

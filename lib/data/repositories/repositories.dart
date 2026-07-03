@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import '../../models/app_user.dart';
 import '../../models/committee.dart';
 import '../../models/member.dart';
+import '../../models/my_data_export.dart';
 import '../../models/payment.dart';
 import '../../models/expense.dart';
 import '../../models/receipt.dart';
@@ -50,6 +51,17 @@ class InviteAccountResult {
 class EmailConfirmationRequired implements Exception {
   const EmailConfirmationRequired([this.message =
       'Te enviamos un correo para confirmar tu cuenta. Ábrelo, confírmala y luego entra.']);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Se lanza al intentar eliminar la cuenta de un tesorero que aún administra un
+/// comité: primero debe transferirlo o pedir al super usuario que lo elimine
+/// (para no dejar el comité y su dinero huérfanos).
+class AccountOwnsCommitteeException implements Exception {
+  const AccountOwnsCommitteeException([this.message =
+      'Administras un comité. Antes de eliminar tu cuenta, transfiere la administración o pide al super usuario que elimine el comité.']);
   final String message;
   @override
   String toString() => message;
@@ -223,6 +235,20 @@ abstract interface class AuthRepository {
 
   /// Ids de los miembros que asistieron a una reunión (para el reporte).
   Future<List<String>> meetingAttendance(String meetingId);
+
+  // ---- Derechos ARCO / eliminación de cuenta (LFPDPPP) ----
+
+  /// Reúne los datos personales del titular (perfil, membresías, pagos, recibos,
+  /// consentimientos) para el **derecho de acceso/portabilidad**. Solo lee filas
+  /// del propio usuario (RLS). Marca `users.data_exported_at`.
+  Future<MyDataExport> exportMyData();
+
+  /// Elimina la cuenta del usuario en sesión (**derecho de cancelación**):
+  /// anonimiza su perfil, desvincula su ficha del padrón (que se conserva) y
+  /// deshabilita el login, vía Edge Function `delete-account`. Lanza
+  /// [AccountOwnsCommitteeException] si es tesorero de un comité. Tras el éxito
+  /// cierra la sesión.
+  Future<void> deleteMyAccount();
 }
 
 abstract interface class CommitteeRepository {

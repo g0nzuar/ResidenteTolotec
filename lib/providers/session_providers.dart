@@ -45,6 +45,19 @@ class SessionNotifier extends Notifier<AppUser?> {
     state = null;
   }
 
+  /// Elimina la cuenta del usuario en sesión (derecho de cancelación ARCO). El
+  /// repositorio anonimiza el perfil y cierra la sesión remota; aquí limpiamos el
+  /// estado local igual que en [logout]. Lanza `AccountOwnsCommitteeException` si
+  /// es tesorero de un comité (no toca la sesión: propaga para que la UI avise).
+  Future<void> deleteAccount() async {
+    await ref.read(authRepositoryProvider).deleteMyAccount();
+    await ref.read(localAuthServiceProvider).clear();
+    ref.read(lockProvider.notifier).unlock();
+    _realIdentity = null;
+    ref.read(previewingProvider.notifier).state = false;
+    state = null;
+  }
+
   /// Actualiza datos del perfil del usuario en sesión (nombre, foto, etc.) y los
   /// persiste (en Supabase, tabla `users`).
   Future<void> updateProfile({String? name, String? email, String? photoUrl}) async {

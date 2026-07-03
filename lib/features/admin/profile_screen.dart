@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
+import '../common/account_management_section.dart';
 import 'committee_settings_screen.dart';
 import 'join_requests_screen.dart';
 import 'meetings_screen.dart';
@@ -96,6 +97,8 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const AccountManagementSection(),
         const SizedBox(height: 24),
         // Solo si un super usuario está previsualizando este rol: volver.
         if (ref.watch(previewingProvider)) ...[

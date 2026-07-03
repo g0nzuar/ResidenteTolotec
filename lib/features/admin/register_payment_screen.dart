@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/enums.dart';
 import '../../models/member.dart';
-import '../../providers/payment_actions.dart';
 import '../../providers/session_providers.dart';
 import 'receipt_screen.dart';
+import 'view_models/register_payment_view_model.dart';
 
 /// Registrar pago (Stitch: "registrar_pago"). Monto prellenado con la tarifa,
 /// forma de pago, comentarios y confirmar → genera el recibo.
@@ -19,16 +19,7 @@ class RegisterPaymentScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
-  late double _amount;
   final _notes = TextEditingController();
-  PaymentMethod _method = PaymentMethod.cash;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _amount = ref.read(activeCommitteeProvider).valueOrNull?.tariffAmount ?? 0;
-  }
 
   @override
   void dispose() {
@@ -37,30 +28,33 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
   }
 
   Future<void> _confirm() async {
-    setState(() => _saving = true);
+    final vm = ref.read(registerPaymentViewModelProvider.notifier);
+    final amount = ref.read(registerPaymentViewModelProvider).amount;
     try {
-      final receipt = await ref.read(registerPaymentProvider).call(
-            member: widget.member,
-            amount: _amount,
-            method: _method,
-            details: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-          );
+      final receipt = await vm.submit(
+        member: widget.member,
+        details: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => ReceiptScreen(receipt: receipt, member: widget.member, amount: _amount),
+          builder: (_) => ReceiptScreen(receipt: receipt, member: widget.member, amount: amount),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo registrar: $e')));
-      setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final state = ref.watch(registerPaymentViewModelProvider);
+    final vm = ref.read(registerPaymentViewModelProvider.notifier);
+    final amount = state.amount;
+    final method = state.method;
+    final saving = state.submitting;
     final committee = ref.watch(activeCommitteeProvider).valueOrNull;
     final periodLabel = committee?.billingFrequency.label ?? 'Cuota';
 
@@ -85,7 +79,7 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
                   Text('Monto a pagar',
                       style: theme.textTheme.titleMedium?.copyWith(color: AppTheme.primary)),
                   const SizedBox(height: 8),
-                  Text('\$${_amount.toStringAsFixed(0)}',
+                  Text('\$${amount.toStringAsFixed(0)}',
                       style: theme.textTheme.displaySmall?.copyWith(
                           color: AppTheme.primary, fontWeight: FontWeight.w800, fontSize: 40)),
                   const SizedBox(height: 8),
@@ -112,15 +106,15 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
               Expanded(child: _MethodCard(
                 icon: Icons.payments_outlined,
                 label: 'Efectivo',
-                selected: _method == PaymentMethod.cash,
-                onTap: () => setState(() => _method = PaymentMethod.cash),
+                selected: method == PaymentMethod.cash,
+                onTap: () => vm.setMethod(PaymentMethod.cash),
               )),
               const SizedBox(width: 12),
               Expanded(child: _MethodCard(
                 icon: Icons.account_balance_outlined,
                 label: 'Transferencia',
-                selected: _method == PaymentMethod.transfer,
-                onTap: () => setState(() => _method = PaymentMethod.transfer),
+                selected: method == PaymentMethod.transfer,
+                onTap: () => vm.setMethod(PaymentMethod.transfer),
               )),
             ],
           ),
@@ -136,16 +130,16 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
           const SizedBox(height: 24),
 
           FilledButton.icon(
-            onPressed: _saving ? null : _confirm,
-            icon: _saving
+            onPressed: saving ? null : _confirm,
+            icon: saving
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.check_circle_outline),
-            label: Text(_saving ? 'Guardando...' : 'Confirmar pago'),
+            label: Text(saving ? 'Guardando...' : 'Confirmar pago'),
           ),
           const SizedBox(height: 8),
           Center(
             child: TextButton(
-              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              onPressed: saving ? null : () => Navigator.of(context).pop(),
               child: const Text('Cancelar y volver'),
             ),
           ),
@@ -155,7 +149,8 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
   }
 
   Future<void> _editAmount() async {
-    final controller = TextEditingController(text: _amount.toStringAsFixed(0));
+    final current = ref.read(registerPaymentViewModelProvider).amount;
+    final controller = TextEditingController(text: current.toStringAsFixed(0));
     final result = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -175,7 +170,9 @@ class _RegisterPaymentScreenState extends ConsumerState<RegisterPaymentScreen> {
         ],
       ),
     );
-    if (result != null && result > 0) setState(() => _amount = result);
+    if (result != null && result > 0) {
+      ref.read(registerPaymentViewModelProvider.notifier).setAmount(result);
+    }
   }
 }
 

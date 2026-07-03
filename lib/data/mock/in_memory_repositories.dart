@@ -14,6 +14,7 @@ import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
 import '../../models/join_request.dart';
 import '../../models/meeting.dart';
+import '../../models/my_data_export.dart';
 import '../../models/enums.dart';
 import '../repositories/repositories.dart';
 import 'mock_store.dart';
@@ -306,6 +307,24 @@ class InMemoryAuthRepository implements AuthRepository {
               ineApproved: u.ineApproved,
             ))
         .toList();
+  }
+
+  @override
+  Future<MyDataExport> exportMyData() async {
+    // Mock: devuelve solo el perfil de demo; sin backend no hay historial real.
+    return MyDataExport(
+      profile: _store.demoAdmin,
+      memberships: const [],
+      payments: const [],
+      receipts: const [],
+      consents: const [],
+      generatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    // Mock: no hay backend; simula éxito para poder probar la UI.
   }
 }
 

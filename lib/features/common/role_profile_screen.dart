@@ -7,6 +7,7 @@ import '../../providers/session_providers.dart';
 import '../admin/join_requests_screen.dart';
 import '../admin/meetings_screen.dart';
 import '../auth/security_screen.dart';
+import 'account_management_section.dart';
 
 /// Perfil simple para vocal/vecino/super: datos + cerrar sesión, y (en demo)
 /// volver a la vista de tesorero.
@@ -120,6 +121,8 @@ class RoleProfileScreen extends ConsumerWidget {
               ),
             ),
           ),
+        const SizedBox(height: 16),
+        const AccountManagementSection(),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => ref.read(sessionProvider.notifier).logout(),

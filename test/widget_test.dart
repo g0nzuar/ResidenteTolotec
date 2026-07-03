@@ -13,6 +13,7 @@ import 'package:aguaadmin/models/enums.dart';
 import 'package:aguaadmin/models/join_request.dart';
 import 'package:aguaadmin/models/legal_document.dart';
 import 'package:aguaadmin/models/meeting.dart';
+import 'package:aguaadmin/models/my_data_export.dart';
 import 'package:aguaadmin/models/staff_profile.dart';
 import 'package:aguaadmin/providers/lock_providers.dart';
 import 'package:aguaadmin/providers/repository_providers.dart';
@@ -100,6 +101,10 @@ class _NoSessionAuthRepository implements AuthRepository {
   Future<void> finishMeeting({required String meetingId, required List<String> attendedMemberIds}) async {}
   @override
   Future<List<String>> meetingAttendance(String meetingId) async => const [];
+  @override
+  Future<MyDataExport> exportMyData() => throw UnimplementedError();
+  @override
+  Future<void> deleteMyAccount() async {}
 }
 
 /// LocalAuthService falso: sin plugin nativo (no hay PIN) para que el splash no
