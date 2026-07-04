@@ -233,14 +233,37 @@ class SupabaseAuthRepository implements AuthRepository {
     required bool approved,
     String? reason,
   }) async {
+    final patch = <String, dynamic>{
+      'ine_status': approved ? 'approved' : 'rejected',
+      'ine_reviewed_by': _client.auth.currentUser?.id,
+      'ine_reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      'ine_reject_reason': approved ? null : reason,
+    };
+    // Al RECHAZAR se borran las imágenes de INE (minimización: no se conserva un
+    // documento que no fue validado; el usuario las vuelve a subir al reintentar).
+    // Al APROBAR se conservan como evidencia de qué identidad se validó.
+    if (!approved) {
+      final current = await _client
+          .from('users')
+          .select('ine_front_path, ine_back_path')
+          .eq('user_id', userId)
+          .maybeSingle();
+      final paths = <String>[
+        if (current?['ine_front_path'] is String) current!['ine_front_path'] as String,
+        if (current?['ine_back_path'] is String) current!['ine_back_path'] as String,
+      ];
+      if (paths.isNotEmpty) {
+        // Best-effort: si el objeto ya no existe, igual anulamos las rutas.
+        try {
+          await _client.storage.from('ine').remove(paths);
+        } catch (_) {}
+      }
+      patch['ine_front_path'] = null;
+      patch['ine_back_path'] = null;
+    }
     final row = await _client
         .from('users')
-        .update({
-          'ine_status': approved ? 'approved' : 'rejected',
-          'ine_reviewed_by': _client.auth.currentUser?.id,
-          'ine_reviewed_at': DateTime.now().toUtc().toIso8601String(),
-          'ine_reject_reason': approved ? null : reason,
-        })
+        .update(patch)
         .eq('user_id', userId)
         .select()
         .single();
