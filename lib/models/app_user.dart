@@ -19,6 +19,8 @@ class AppUser {
     this.ineFrontPath,
     this.ineBackPath,
     this.ineRejectReason,
+    this.reminderDaysBefore = 3,
+    this.suspendedAt,
     this.createdAt,
     this.lastLogin,
   });
@@ -40,8 +42,19 @@ class AppUser {
   final String? ineBackPath;
   final String? ineRejectReason;
 
+  /// Días de anticipación con que se avisa el vencimiento de renta. GLOBAL del
+  /// administrador (default 3). La periodicidad Diaria lo ignora (avisa el día).
+  /// Solo relevante para admins. Ver CLAUDE.md > Recordatorios de vencimiento.
+  final int reminderDaysBefore;
+
+  /// Si no es null, el super usuario INHABILITÓ la cuenta: el admin y todos sus
+  /// inmuebles quedan en SOLO LECTURA (como fin de prueba). Ver migr. 063.
+  final DateTime? suspendedAt;
+
   final DateTime? createdAt;
   final DateTime? lastLogin;
+
+  bool get isSuspended => suspendedAt != null;
 
   bool get hasProfilePhoto => photoUrl != null && photoUrl!.isNotEmpty;
 
@@ -68,6 +81,8 @@ class AppUser {
     String? ineFrontPath,
     String? ineBackPath,
     String? ineRejectReason,
+    int? reminderDaysBefore,
+    Object? suspendedAt = _sentinel,
   }) {
     return AppUser(
       id: id,
@@ -82,10 +97,14 @@ class AppUser {
       ineFrontPath: ineFrontPath ?? this.ineFrontPath,
       ineBackPath: ineBackPath ?? this.ineBackPath,
       ineRejectReason: ineRejectReason ?? this.ineRejectReason,
+      reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
+      suspendedAt: suspendedAt == _sentinel ? this.suspendedAt : suspendedAt as DateTime?,
       createdAt: createdAt,
       lastLogin: lastLogin,
     );
   }
+
+  static const _sentinel = Object();
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
         id: json['user_id'] as String,
@@ -100,6 +119,8 @@ class AppUser {
         ineFrontPath: json['ine_front_path'] as String?,
         ineBackPath: json['ine_back_path'] as String?,
         ineRejectReason: json['ine_reject_reason'] as String?,
+        reminderDaysBefore: (json['reminder_days_before'] as num?)?.toInt() ?? 3,
+        suspendedAt: _parseDate(json['suspended_at']),
         createdAt: _parseDate(json['created_at']),
         lastLogin: _parseDate(json['last_login']),
       );

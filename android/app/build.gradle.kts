@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.aguaadmin"
+    namespace = "inquilino.tolotec.android"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         // ID único de la app (coincide con el paquete registrado en Firebase).
-        applicationId = "el.agua.android"
+        applicationId = "inquilino.tolotec.android"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -11,10 +11,12 @@ import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
 
-/// Reuniones del comité: el staff (vocal/tesorero) convoca, los vecinos reciben
-/// la notificación, y al finalizar se registra la asistencia para el reporte.
+/// Reuniones del inmueble: el staff (auxiliar/administrador) convoca, los
+/// residentes reciben la notificación, y al finalizar se registra la asistencia.
+/// Con [embedded] se omite el AppBar para vivir dentro de "Avisos y reuniones".
 class MeetingsScreen extends ConsumerWidget {
-  const MeetingsScreen({super.key});
+  const MeetingsScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final reasonCtrl = TextEditingController();
@@ -85,7 +87,7 @@ class MeetingsScreen extends ConsumerWidget {
       ref.invalidate(committeeMeetingsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Reunión convocada. Se notificó a los vecinos.')),
+          const SnackBar(content: Text('Reunión convocada. Se notificó a los residentes.')),
         );
       }
     } catch (e) {
@@ -101,7 +103,7 @@ class MeetingsScreen extends ConsumerWidget {
     final ids = await ref.read(authRepositoryProvider).meetingAttendance(m.id);
     final names = members.where((mem) => ids.contains(mem.id)).map((mem) => mem.name).toList();
     final bytes = await PdfService.buildMeetingAttendance(
-      committeeName: committee?.name ?? 'Comité',
+      committeeName: committee?.name ?? 'Inmueble',
       meeting: m,
       attendeeNames: names,
       totalMembers: members.length,
@@ -113,11 +115,11 @@ class MeetingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final meetingsAsync = ref.watch(committeeMeetingsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Reuniones')),
+      appBar: embedded ? null : AppBar(title: const Text('Reuniones')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _create(context, ref),
         icon: const Icon(Icons.groups),
-        label: const Text('Convocar'),
+        label: const Text('Nueva reunión'),
       ),
       body: meetingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -257,13 +259,13 @@ class _AttendanceScreenState extends ConsumerState<_AttendanceScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('¿Quién asistió?')),
       body: members.isEmpty
-          ? Center(child: Text('Sin vecinos en el padrón.', style: TextStyle(color: Colors.grey[600])))
+          ? Center(child: Text('Sin residentes en el padrón.', style: TextStyle(color: Colors.grey[600])))
           : ListView(
               padding: const EdgeInsets.all(8),
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text('Marca a los vecinos que asistieron a "${widget.meeting.reason}".',
+                  child: Text('Marca a los residentes que asistieron a "${widget.meeting.reason}".',
                       style: TextStyle(color: Colors.grey[700])),
                 ),
                 for (final m in members)

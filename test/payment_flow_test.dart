@@ -2,10 +2,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:aguaadmin/providers/session_providers.dart';
-import 'package:aguaadmin/providers/data_providers.dart';
-import 'package:aguaadmin/providers/payment_actions.dart';
-import 'package:aguaadmin/providers/repository_providers.dart';
+import 'package:inquilino_tolotec/providers/session_providers.dart';
+import 'package:inquilino_tolotec/providers/data_providers.dart';
+import 'package:inquilino_tolotec/providers/payment_actions.dart';
+import 'package:inquilino_tolotec/providers/repository_providers.dart';
 
 void main() {
   test('registrar pago baja el adeudo del vecino y genera recibo', () async {

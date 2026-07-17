@@ -74,7 +74,7 @@ class AddMemberViewModel extends AutoDisposeNotifier<AddMemberState> {
     required String rawPhone,
     required String address,
   }) {
-    if (name.isEmpty) return 'Escribe el nombre del vecino';
+    if (name.isEmpty) return 'Escribe el nombre del residente';
     if (address.isEmpty) return 'La dirección es obligatoria';
     // Correo/teléfono opcionales sin cuenta; obligatorios con cuenta. Si se
     // escriben, deben ser válidos.
@@ -93,7 +93,7 @@ class AddMemberViewModel extends AutoDisposeNotifier<AddMemberState> {
   }) async {
     if (state.submitting) {
       return const AddMemberResult(AddMemberStatus.validationError,
-          message: 'Ya se está guardando el vecino');
+          message: 'Ya se está guardando el residente');
     }
     final err = _validate(name: name, email: email, rawPhone: rawPhone, address: address);
     if (err != null) {
@@ -102,7 +102,7 @@ class AddMemberViewModel extends AutoDisposeNotifier<AddMemberState> {
     final committeeId = ref.read(activeCommitteeIdProvider);
     if (committeeId == null) {
       return const AddMemberResult(AddMemberStatus.validationError,
-          message: 'No hay un comité activo');
+          message: 'No hay un inmueble activo');
     }
 
     state = state.copyWith(submitting: true);
@@ -147,7 +147,7 @@ class AddMemberViewModel extends AutoDisposeNotifier<AddMemberState> {
     } catch (e) {
       state = state.copyWith(submitting: false);
       return AddMemberResult(AddMemberStatus.accountFailed,
-          message: 'El vecino se guardó, pero no se pudo crear su cuenta: $e');
+          message: 'El residente se guardó, pero no se pudo crear su cuenta: $e');
     }
 
     // 4) Ficha de acceso por WhatsApp (imagen).

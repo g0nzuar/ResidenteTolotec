@@ -21,7 +21,7 @@ class CommitteeProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mi comité')),
+      appBar: AppBar(title: const Text('Mi inmueble')),
       body: committee == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -30,7 +30,7 @@ class CommitteeProfileScreen extends ConsumerWidget {
                 _CommitteeCard(committee: committee),
                 if (!committee.isVerified) const UnverifiedBanner(text: kUnverifiedCommitteeText),
                 const SizedBox(height: 16),
-                Text('Responsables del comité', style: theme.textTheme.titleMedium),
+                Text('Responsables del inmueble', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 staffAsync.when(
                   loading: () => const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
@@ -67,7 +67,7 @@ class _CommitteeCard extends StatelessWidget {
               children: [
                 const CircleAvatar(
                   backgroundColor: AppTheme.primarySoft,
-                  child: Icon(Icons.water_drop_outlined, color: AppTheme.primary),
+                  child: Icon(Icons.apartment, color: AppTheme.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -89,8 +89,8 @@ class _CommitteeCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: committee.isVerified
-                  ? const VerifiedChip(label: 'Comité verificado')
-                  : const PendingChip(label: 'Comité sin verificar'),
+                  ? const VerifiedChip(label: 'Inmueble verificado')
+                  : const PendingChip(label: 'Inmueble sin verificar'),
             ),
           ],
         ),
@@ -155,7 +155,7 @@ class _StaffCard extends StatelessWidget {
                     ),
                     onPressed: () => WhatsApp.send(
                       phone: staff.phone,
-                      message: 'Hola ${staff.name}, le escribo de mi comité de agua.',
+                      message: 'Hola ${staff.name}, le escribo sobre mi inmueble.',
                     ),
                     icon: const Icon(Icons.chat, size: 18),
                     label: Text(staff.phone!),

@@ -13,47 +13,73 @@ import '../../../providers/session_providers.dart';
 class RegisterPaymentState {
   const RegisterPaymentState({
     required this.amount,
-    this.method = PaymentMethod.cash,
+    required this.frequency,
+    this.oneOff = false,
+    this.method = 'cash',
     this.submitting = false,
   });
 
-  /// Monto a cobrar (prellenado con la tarifa; editable con "Cambiar monto").
+  /// Monto a cobrar (prellenado con la cuota del residente; editable).
   final double amount;
-  final PaymentMethod method;
+
+  /// Periodicidad que ETIQUETA este cobro (prellenada con la del residente).
+  /// Solo describe el pago: cambiarla aquí NO reconfigura la cuota del residente.
+  final BillingFrequency frequency;
+
+  /// PAGO ÚNICO: cobro fuera del ciclo de renta (depósito, penalización, cuota
+  /// extra). No baja el adeudo ni recorre el próximo vencimiento.
+  final bool oneOff;
+
+  /// `code` de una fila de `payment_methods` (catálogo del Superadmin).
+  final String method;
 
   /// `true` mientras se guarda el pago (deshabilita el botón).
   final bool submitting;
 
   RegisterPaymentState copyWith({
     double? amount,
-    PaymentMethod? method,
+    BillingFrequency? frequency,
+    bool? oneOff,
+    String? method,
     bool? submitting,
   }) =>
       RegisterPaymentState(
         amount: amount ?? this.amount,
+        frequency: frequency ?? this.frequency,
+        oneOff: oneOff ?? this.oneOff,
         method: method ?? this.method,
         submitting: submitting ?? this.submitting,
       );
 }
 
-/// ViewModel del formulario de registrar pago. Mantiene el estado editable
-/// (monto, forma de pago, guardando) fuera del widget y ejecuta el caso de uso
-/// [RegisterPayment]. La navegación al recibo la resuelve la View con el
-/// resultado; el error se relanza para que la View lo muestre.
-class RegisterPaymentViewModel extends AutoDisposeNotifier<RegisterPaymentState> {
+/// ViewModel del formulario de registrar pago (family por residente: el monto y
+/// la periodicidad arrancan con SU cuota). Mantiene el estado editable fuera del
+/// widget y ejecuta el caso de uso [RegisterPayment]. La navegación al recibo la
+/// resuelve la View con el resultado; el error se relanza para que lo muestre.
+class RegisterPaymentViewModel
+    extends AutoDisposeFamilyNotifier<RegisterPaymentState, Member> {
   @override
-  RegisterPaymentState build() {
-    final tariff = ref.read(activeCommitteeProvider).valueOrNull?.tariffAmount ?? 0;
-    return RegisterPaymentState(amount: tariff);
+  RegisterPaymentState build(Member member) {
+    // Cuota del residente; si no tiene, cae a la tarifa legada del inmueble.
+    final fallback = ref.read(activeCommitteeProvider).valueOrNull?.tariffAmount ?? 0;
+    return RegisterPaymentState(
+      amount: member.billingAmount ?? fallback,
+      frequency: member.billingFrequency ?? BillingFrequency.monthly,
+    );
   }
 
   void setAmount(double value) => state = state.copyWith(amount: value);
 
-  void setMethod(PaymentMethod method) => state = state.copyWith(method: method);
+  void setMethod(String method) => state = state.copyWith(method: method);
+
+  /// Elige la periodicidad que describe el cobro, o Pago Único ([frequency] null).
+  void setFrequency(BillingFrequency? frequency) => state = frequency == null
+      ? state.copyWith(oneOff: true)
+      : state.copyWith(frequency: frequency, oneOff: false);
 
   /// Ejecuta el registro del pago y devuelve el recibo generado. Deja
   /// `submitting` en `true` mientras corre; lo revierte si falla (relanzando).
-  Future<Receipt> submit({required Member member, String? details}) async {
+  Future<Receipt> submit({required Member member, String? concept, String? details}) async {
     if (state.submitting) throw StateError('Ya se está guardando el pago');
     state = state.copyWith(submitting: true);
     try {
@@ -61,6 +87,8 @@ class RegisterPaymentViewModel extends AutoDisposeNotifier<RegisterPaymentState>
             member: member,
             amount: state.amount,
             method: state.method,
+            concept: concept,
+            isOneOff: state.oneOff,
             details: details,
           );
     } catch (_) {
@@ -70,9 +98,9 @@ class RegisterPaymentViewModel extends AutoDisposeNotifier<RegisterPaymentState>
   }
 }
 
-/// Provider del ViewModel. `autoDispose`: se recrea (monto = tarifa vigente)
-/// cada vez que se abre la pantalla de registrar pago.
-final registerPaymentViewModelProvider =
-    AutoDisposeNotifierProvider<RegisterPaymentViewModel, RegisterPaymentState>(
+/// Provider del ViewModel, family por residente. `autoDispose`: se recrea
+/// (monto = cuota vigente del residente) cada vez que se abre la pantalla.
+final registerPaymentViewModelProvider = AutoDisposeNotifierProvider.family<
+    RegisterPaymentViewModel, RegisterPaymentState, Member>(
   RegisterPaymentViewModel.new,
 );

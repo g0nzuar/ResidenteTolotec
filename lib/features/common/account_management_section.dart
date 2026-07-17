@@ -7,6 +7,7 @@ import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
 import '../auth/legal_view.dart';
+import 'report_bug_screen.dart';
 
 /// Sección de privacidad y control de la cuenta, compartida por el perfil de
 /// todos los roles. Cubre los derechos ARCO (LFPDPPP):
@@ -29,7 +30,9 @@ class _AccountManagementSectionState extends ConsumerState<AccountManagementSect
     final messenger = ScaffoldMessenger.of(context);
     try {
       final data = await ref.read(authRepositoryProvider).exportMyData();
-      final bytes = await PdfService.buildDataExport(data);
+      final methods = await ref.read(paymentMethodsProvider.future);
+      final bytes = await PdfService.buildDataExport(
+          data, methodLabels: {for (final m in methods) m.code: m.label});
       await PdfService.share(bytes, filename: 'mis-datos.pdf');
     } catch (e) {
       messenger.showSnackBar(
@@ -58,7 +61,7 @@ class _AccountManagementSectionState extends ConsumerState<AccountManagementSect
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Primero tu comité'),
+          title: const Text('Primero tu inmueble'),
           content: Text(e.message),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Entendido')),
@@ -99,6 +102,18 @@ class _AccountManagementSectionState extends ConsumerState<AccountManagementSect
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.chevron_right),
             onTap: _busy ? null : _exportData,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('Reportar un error'),
+            subtitle: const Text('Cuéntanos qué pasó, le llega directo al equipo'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ReportBugScreen()),
+                    ),
           ),
           const Divider(height: 1),
           ListTile(
@@ -145,7 +160,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           const Text(
             'Se borrarán tus datos personales (nombre, correo, teléfono, foto) y '
             'no podrás volver a entrar con esta cuenta. Tus pagos ya registrados se '
-            'conservan de forma anónima en el comité por obligación contable.\n\n'
+            'conservan de forma anónima en el inmueble por obligación contable.\n\n'
             'Escribe ELIMINAR para confirmar:',
           ),
           const SizedBox(height: 12),

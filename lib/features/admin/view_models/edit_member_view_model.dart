@@ -46,7 +46,7 @@ class EditMemberViewModel extends AutoDisposeFamilyNotifier<EditMemberState, Mem
     }
     if (name.isEmpty) {
       return const EditMemberResult(EditMemberStatus.validationError,
-          message: 'Escribe el nombre del vecino');
+          message: 'Escribe el nombre del residente');
     }
     if (address.isEmpty) {
       return const EditMemberResult(EditMemberStatus.validationError,

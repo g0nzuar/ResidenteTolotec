@@ -1,9 +1,9 @@
 // Tests de lógica de dominio (modelos y enums).
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aguaadmin/models/member.dart';
-import 'package:aguaadmin/models/payment.dart';
-import 'package:aguaadmin/models/receipt.dart';
-import 'package:aguaadmin/models/enums.dart';
+import 'package:inquilino_tolotec/models/member.dart';
+import 'package:inquilino_tolotec/models/payment.dart';
+import 'package:inquilino_tolotec/models/receipt.dart';
+import 'package:inquilino_tolotec/models/enums.dart';
 
 void main() {
   group('Member', () {

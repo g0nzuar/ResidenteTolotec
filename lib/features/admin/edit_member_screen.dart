@@ -46,7 +46,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
         _snack(result.message ?? 'No se pudo guardar');
       case EditMemberStatus.saved:
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Datos del vecino actualizados')));
+            .showSnackBar(const SnackBar(content: Text('Datos del residente actualizados')));
         Navigator.of(context).pop();
     }
   }
@@ -58,11 +58,11 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
     final state = ref.watch(editMemberViewModelProvider(widget.member));
     final vm = ref.read(editMemberViewModelProvider(widget.member).notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Editar vecino')),
+      appBar: AppBar(title: const Text('Editar residente')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const _Label('Nombre del vecino'),
+          const _Label('Nombre del residente'),
           TextField(controller: _name, decoration: const InputDecoration(hintText: 'Nombre completo')),
           const SizedBox(height: 16),
           const _Label('Dirección'),

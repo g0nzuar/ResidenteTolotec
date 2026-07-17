@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../models/enums.dart';
+import '../../core/icon_names.dart';
+import '../../models/catalog_entry.dart';
 import '../../models/expense.dart';
 import '../../providers/data_providers.dart';
 import 'view_models/expenses_view_model.dart';
@@ -15,7 +16,7 @@ class ExpensesScreen extends ConsumerWidget {
     final expensesAsync = ref.watch(expensesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gastos del comité')),
+      appBar: AppBar(title: const Text('Gastos del inmueble')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context, ref),
         icon: const Icon(Icons.add),
@@ -59,7 +60,18 @@ class ExpensesScreen extends ConsumerWidget {
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final descCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
-    var category = ExpenseCategory.electricity;
+    final categories = (ref.read(expenseCategoriesProvider).valueOrNull ?? const <CatalogEntry>[])
+        .where((c) => c.isActive)
+        .toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    if (categories.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('No hay categorías de gasto activas.')));
+      }
+      return;
+    }
+    var category = categories.first.code;
 
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -76,12 +88,12 @@ class ExpensesScreen extends ConsumerWidget {
             children: [
               Text('Registrar gasto', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 16),
-              DropdownButtonFormField<ExpenseCategory>(
+              DropdownButtonFormField<String>(
                 initialValue: category,
                 decoration: const InputDecoration(labelText: 'Tipo de gasto'),
                 items: [
-                  for (final c in ExpenseCategory.values)
-                    DropdownMenuItem(value: c, child: Text(c.label)),
+                  for (final c in categories)
+                    DropdownMenuItem(value: c.code, child: Text(c.label)),
                 ],
                 onChanged: (v) => setLocal(() => category = v ?? category),
               ),
@@ -110,20 +122,22 @@ class ExpensesScreen extends ConsumerWidget {
   }
 }
 
-class _ExpenseTile extends StatelessWidget {
+class _ExpenseTile extends ConsumerWidget {
   const _ExpenseTile(this.e);
   final Expense e;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(expenseCategoriesProvider).valueOrNull ?? const <CatalogEntry>[];
+    final match = categories.where((c) => c.code == e.category).firstOrNull;
     return Card(
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: Icon(e.category.icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          child: Icon(iconForExpenseCategory(match?.icon), color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         title: Text(e.description, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(e.category.label),
+        subtitle: Text(match?.label ?? e.category),
         trailing: Text('\$${e.amount.toStringAsFixed(0)}',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
       ),

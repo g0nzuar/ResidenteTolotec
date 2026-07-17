@@ -37,9 +37,39 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AppUser?> currentUser() async {
-    final user = _client.auth.currentUser;
+    var user = _client.auth.currentUser;
+    if (user == null) {
+      // Al arrancar, la sesión persistida puede tardar en recuperarse: espera el
+      // primer evento de auth antes de decidir que no hay sesión (evita mandar
+      // al login a alguien que sí la tenía guardada).
+      try {
+        final event = await _client.auth.onAuthStateChange.first
+            .timeout(const Duration(seconds: 5));
+        user = event.session?.user ?? _client.auth.currentUser;
+      } catch (_) {/* sin evento: se valida abajo */}
+    }
     if (user == null) return null;
-    return _profileFor(user);
+    // Token vencido (la app estuvo cerrada un rato): refresca antes de tocar la
+    // base, si no el select de abajo devuelve 401 y expulsaba al usuario.
+    if (_client.auth.currentSession?.isExpired ?? false) {
+      try {
+        await _client.auth.refreshSession();
+      } catch (_) {/* sin red: seguimos con el perfil mínimo */}
+    }
+    try {
+      return await _profileFor(user);
+    } catch (_) {
+      // Sin red o token aún inválido: NO cerrar la sesión. Perfil mínimo desde
+      // el auth local; los datos llegan de la caché offline y se refrescan solos.
+      final meta = user.userMetadata ?? const {};
+      return AppUser(
+        id: user.id,
+        phone: '',
+        name: (meta['name'] as String?) ?? user.email ?? '',
+        email: user.email,
+        roleDefault: UserRole.fromValue((meta['role_default'] as String?) ?? 'admin'),
+      );
+    }
   }
 
   @override
@@ -115,6 +145,17 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> updateReminderDays({required String userId, required int days}) async {
+    final row = await _client
+        .from('users')
+        .update({'reminder_days_before': days})
+        .eq('user_id', userId)
+        .select()
+        .single();
+    return AppUser.fromJson(row);
+  }
+
+  @override
   Future<InviteAccountResult> inviteMemberAccount({
     required String committeeId,
     required String name,
@@ -168,6 +209,19 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Map<String, int>> staffCountsByCommittee() async {
+    // Mismo criterio que memberCountsByCommittee: el RLS (super usuario) deja
+    // ver toda la tabla; se agrupa en cliente (volumen pequeño).
+    final rows = await _client.from('committee_roles').select('committee_id, role').eq('role', 'vocal');
+    final counts = <String, int>{};
+    for (final r in rows as List) {
+      final cid = (r as Map<String, dynamic>)['committee_id'] as String?;
+      if (cid != null) counts[cid] = (counts[cid] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  @override
   Future<AppUser> adminUpdateUser({
     required String userId,
     String? name,
@@ -183,6 +237,19 @@ class SupabaseAuthRepository implements AuthRepository {
     };
     // El RLS (users_super_all) exige que quien llama sea super usuario.
     final row = await _client.from('users').update(patch).eq('user_id', userId).select().single();
+    return AppUser.fromJson(row);
+  }
+
+  @override
+  Future<AppUser> setUserSuspended({required String userId, required bool suspended}) async {
+    // El RLS y la guarda `protect_user_columns` exigen super para tocar
+    // suspended_at; el trigger congela sus inmuebles y le avisa.
+    final row = await _client
+        .from('users')
+        .update({'suspended_at': suspended ? DateTime.now().toUtc().toIso8601String() : null})
+        .eq('user_id', userId)
+        .select()
+        .single();
     return AppUser.fromJson(row);
   }
 

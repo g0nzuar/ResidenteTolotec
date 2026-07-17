@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Recibo de Pago - TOLOTEC</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .dotted-line {
+            background-image: linear-gradient(to right, #3f4848 50%, transparent 50%);
+            background-position: bottom;
+            background-size: 12px 1px;
+            background-repeat: repeat-x;
+        }
+        .receipt-cut {
+            filter: drop-shadow(0px 4px 20px rgba(0, 0, 0, 0.4));
+            position: relative;
+        }
+        .receipt-cut::before, .receipt-cut::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 12px;
+            background-size: 24px 12px;
+            background-repeat: repeat-x;
+        }
+        .receipt-cut::before {
+            top: -12px;
+            background-image: radial-gradient(circle at 12px -4px, transparent 12px, #0f2227 13px);
+        }
+        .receipt-cut::after {
+            bottom: -12px;
+            background-image: radial-gradient(circle at 12px 16px, transparent 12px, #0f2227 13px);
+        }
+    </style>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {tertiary: "#d6bdea", "tertiary-fixed-dim": "#d6bdea", "inverse-surface": "#d1e6ec", "secondary-fixed-dim": "#78d5df", "inverse-on-surface": "#203338", secondary: "#78d5df", "on-surface-variant": "#bfc8c8", "on-primary": "#1a3439", "surface-container-highest": "#25383d", "on-surface": "#d1e6ec", "on-background": "#d1e6ec", "surface-container": "#0f2227", "on-tertiary-container": "#342245", "on-tertiary": "#3b284c", "on-secondary-container": "#d8fbff", "on-primary-fixed-variant": "#314b4f", "on-primary-fixed": "#031f23", "secondary-container": "#007c85", "primary-fixed": "#cbe8ed", "on-tertiary-fixed-variant": "#523f64", "on-error-container": "#ffdad6", "outline-variant": "#3f4848", "surface-container-high": "#1a2d32", error: "#ffb4ab", background: "#03161a", "on-secondary": "#00363b", "error-container": "#93000a", surface: "#03161a", primary: "#b0cbd1", "surface-container-lowest": "#001115", "surface-bright": "#293c41", "on-secondary-fixed-variant": "#004f55", "secondary-fixed": "#95f1fc", "primary-container": "#7a959a", "on-tertiary-fixed": "#251336", "on-error": "#690005", "surface-tint": "#b0cbd1", "primary-fixed-dim": "#b0cbd1", "tertiary-container": "#9e88b2", "on-secondary-fixed": "#002023", "surface-container-low": "#0a1e23", "surface-variant": "#25383d", "on-primary-container": "#132d32", "surface-dim": "#03161a", "inverse-primary": "#496367", "tertiary-fixed": "#f0dbff", outline: "#899392", whatsapp: "#25D366"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {unit: "8px", "touch-target": "56px", "margin-desktop": "64px", "gutter-desktop": "24px", "margin-mobile": "20px", "gutter-mobile": "16px"}, fontFamily: {"title-lg": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], headline: ["Plus Jakarta Sans"], display: ["Plus Jakarta Sans"], body: ["Plus Jakarta Sans"], label: ["Plus Jakarta Sans"]}, fontSize: {"title-lg": ["22px", {lineHeight: "28px", fontWeight: "600"}], "body-lg": ["18px", {lineHeight: "28px", fontWeight: "400"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", fontWeight: "600"}], "headline-lg": ["32px", {lineHeight: "40px", fontWeight: "600"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600"}], "display-lg": ["40px", {lineHeight: "52px", letterSpacing: "-0.02em", fontWeight: "700"}], "body-md": ["16px", {lineHeight: "24px", fontWeight: "400"}]}}}};</script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen selection:bg-primary/30">
+<!-- Top AppBar (from JSON guidance) -->
+<header class="w-full top-0 sticky z-50 bg-surface dark:bg-surface flex justify-between items-center px-margin-mobile py-4">
+<div class="flex items-center gap-4">
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<h1 class="font-display-lg text-[24px] font-bold text-primary dark:text-primary tracking-tight">TOLOTEC</h1>
+</div>
+<div class="flex items-center gap-2">
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-primary">share</span>
+</button>
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-primary">download</span>
+</button>
+</div>
+</header>
+<main class="max-w-xl mx-auto px-margin-mobile pt-8 pb-32">
+<!-- Status Header -->
+<div class="flex flex-col items-center mb-10 text-center">
+<div class="w-20 h-20 bg-secondary-container rounded-full flex items-center justify-center mb-4 ring-8 ring-secondary-container/20">
+<span class="material-symbols-outlined text-on-secondary-container text-4xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-1">¡Pago Exitoso!</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Tu transacción se ha procesado correctamente</p>
+</div>
+<!-- Receipt Canvas -->
+<div class="receipt-cut bg-surface-container rounded-lg p-8 relative shadow-2xl">
+<!-- Brand Mark Subsurface -->
+<div class="absolute top-8 right-8 opacity-10">
+<span class="material-symbols-outlined text-8xl">domain</span>
+</div>
+<!-- Receipt Header -->
+<div class="border-b border-outline-variant/30 pb-6 mb-6">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-lg text-label-lg text-on-surface-variant uppercase tracking-widest">ID TRANSACCIÓN</span>
+<span class="font-label-lg text-label-lg text-on-surface font-mono">TXN-9928341-B</span>
+</div>
+<div class="flex justify-between items-start">
+<span class="font-label-lg text-label-lg text-on-surface-variant uppercase tracking-widest">FECHA</span>
+<span class="font-label-lg text-label-lg text-on-surface">24 Oct 2023, 14:32</span>
+</div>
+</div>
+<!-- Details Section -->
+<div class="space-y-6">
+<div>
+<p class="font-label-lg text-label-lg text-primary uppercase tracking-widest mb-3">Detalles del Cliente</p>
+<div class="bg-surface-container-high rounded-xl p-4 space-y-2">
+<div class="flex justify-between">
+<span class="font-body-md text-on-surface-variant">Nombre:</span>
+<span class="font-body-md text-on-surface font-semibold">Roberto Martínez S.</span>
+</div>
+<div class="flex justify-between">
+<span class="font-body-md text-on-surface-variant">Email:</span>
+<span class="font-body-md text-on-surface">r.martinez@email.com</span>
+</div>
+</div>
+</div>
+<div class="dotted-line pb-6">
+<p class="font-label-lg text-label-lg text-primary uppercase tracking-widest mb-3">Concepto del Pago</p>
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-lg bg-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary">handyman</span>
+</div>
+<div class="flex-1">
+<p class="font-body-lg text-body-lg font-semibold text-on-surface">Mantenimiento de Redes</p>
+<p class="font-body-md text-on-surface-variant">Servicio técnico avanzado - Sede Norte</p>
+</div>
+<div class="text-right">
+<p class="font-body-lg text-body-lg font-semibold text-on-surface">$1,250.00</p>
+</div>
+</div>
+</div>
+<!-- Financial Totals -->
+<div class="space-y-3">
+<div class="flex justify-between items-center">
+<span class="font-body-md text-on-surface-variant">Subtotal</span>
+<span class="font-body-md text-on-surface">$1,077.59</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-md text-on-surface-variant">IVA (16%)</span>
+<span class="font-body-md text-on-surface">$172.41</span>
+</div>
+<div class="flex justify-between items-center pt-3 border-t border-outline-variant/50">
+<span class="font-title-lg text-title-lg text-on-surface">Total Pagado</span>
+<span class="font-title-lg text-title-lg text-primary font-bold">$1,250.00 MXN</span>
+</div>
+</div>
+</div>
+<!-- Footer Note -->
+<div class="mt-8 pt-6 border-t border-outline-variant/30 text-center">
+<p class="font-label-lg text-label-lg text-on-surface-variant italic">"Este documento es un comprobante oficial de pago digital generado por TOLOTEC S.A."</p>
+</div>
+</div>
+<!-- Action Cluster -->
+<div class="mt-10 grid grid-cols-1 gap-4">
+<button class="h-[56px] w-full bg-whatsapp text-[#000] font-bold rounded-xl flex items-center justify-center gap-3 active:scale-95 transition-transform shadow-lg shadow-whatsapp/20">
+<svg fill="currentColor" height="24" viewbox="0 0 24 24" width="24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.587-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.512-2.96-2.626-.087-.115-.708-.941-.708-1.795 0-.855.445-1.275.603-1.446.159-.171.346-.213.461-.213.115 0 .23 0 .331.004.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.115-.087.188-.173.289-.087.101-.183.226-.261.304-.101.087-.207.181-.089.383.118.202.525.867 1.13 1.407.781.696 1.439.911 1.641 1.012.202.101.318.087.434-.043.115-.13.5-.584.635-.781.135-.197.27-.163.456-.094.188.069 1.189.56 1.393.664.204.104.34.154.389.24.049.087.049.505-.095.91zM12 1c-6.075 0-11 4.925-11 11s4.925 11 11 11 11-4.925 11-11-4.925-11-11-11zm0 2c4.97 0 9 4.03 9 9s-4.03 9-9 9-9-4.03-9-9 4.03-9 9-9z"></path></svg>
+                Enviar por WhatsApp
+            </button>
+<button class="h-[56px] w-full border-2 border-outline-variant text-on-surface font-semibold rounded-xl flex items-center justify-center gap-3 active:scale-95 transition-transform hover:bg-surface-container-high">
+<span class="material-symbols-outlined">mail</span>
+                Enviar por Correo
+            </button>
+</div>
+</main>
+<!-- Bottom Navigation Shell (from JSON guidance) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile pb-safe bg-surface-container dark:bg-surface-container h-[80px] border-t border-outline-variant/15">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant w-[64px] h-[48px] scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-lg text-label-lg">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-on-secondary-container dark:text-on-secondary-container rounded-xl w-[64px] h-[48px] scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings_account_box</span>
+<span class="font-label-lg text-label-lg">Manage</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant w-[64px] h-[48px] scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-lg text-label-lg">Profile</span>
+</a>
+</nav>
+<script>
+        // Simple micro-interaction for buttons
+        document.querySelectorAll('button, a').forEach(elem => {
+            elem.addEventListener('click', function(e) {
+                // Pulse effect logic if desired
+            });
+        });
+
+        // Accessibility enhancement: keyboard navigation focus
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                console.log('User requested exit from receipt view');
+            }
+        });
+    </script>
+</body></html>

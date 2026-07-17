@@ -1,6 +1,6 @@
-# aguaadmin
+# Inquilino TOLOTEC
 
-A new Flutter project.
+Aplicación Flutter para pagos de cuotas y gestión vecinal, basada en el proyecto original y adaptada a un flujo de inquilinos y vecinos.
 
 ## Getting Started
 

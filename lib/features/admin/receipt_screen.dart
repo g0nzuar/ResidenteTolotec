@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_info.dart';
+import '../../core/format.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/share_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -10,8 +13,51 @@ import '../../models/member.dart';
 import '../../models/receipt.dart';
 import '../../providers/session_providers.dart';
 
-/// Recibo de pago (Stitch: "recibo_de_pago"). Muestra el comprobante y permite
-/// enviarlo por WhatsApp (canal central) o imprimirlo.
+/// Construye el PDF del recibo con los datos de la sesión y el inmueble activo.
+Future<Uint8List> buildReceiptPdf(
+  WidgetRef ref, {
+  required Receipt receipt,
+  required Member member,
+  required double amount,
+}) async {
+  final committee = ref.read(activeCommitteeProvider).valueOrNull;
+  final user = ref.read(sessionProvider);
+  return PdfService.buildReceipt(
+    receipt: receipt,
+    member: member,
+    amount: amount,
+    committeeName: committee?.name ?? 'Inmueble',
+    adminName: user?.name ?? '',
+    period: receipt.description ?? 'Renta',
+    committeeVerified: committee?.isVerified ?? true,
+  );
+}
+
+/// Comparte el recibo como IMAGEN por WhatsApp (canal central; se previsualiza
+/// en el chat). Lo usan la pantalla del recibo y la de éxito del pago.
+Future<void> shareReceiptByWhatsApp(
+  WidgetRef ref, {
+  required Receipt receipt,
+  required Member member,
+  required double amount,
+}) async {
+  final committee = ref.read(activeCommitteeProvider).valueOrNull;
+  final bytes = await buildReceiptPdf(ref, receipt: receipt, member: member, amount: amount);
+  await ShareService.sharePdfAsImage(
+    bytes,
+    filename: 'recibo-${member.name}',
+    caption: WhatsApp.receiptMessage(
+      memberName: member.name,
+      committeeName: committee?.name ?? 'tu inmueble',
+      amount: amount,
+      period: receipt.description ?? 'Renta',
+    ),
+  );
+}
+
+/// Recibo de pago (Stitch v2: "recibo_de_pago"): formato de recibo formal con
+/// el monto como protagonista, concepto y método en columnas, y el acuse del
+/// residente visible. Se comparte por WhatsApp (canal central) o se imprime.
 class ReceiptScreen extends ConsumerWidget {
   const ReceiptScreen({
     super.key,
@@ -28,8 +74,9 @@ class ReceiptScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final committee = ref.read(activeCommitteeProvider).valueOrNull;
-    final period = receipt.description ?? 'Cuota de agua';
+    final concepto = receipt.description ?? 'Renta';
     final fecha = receipt.generatedAt ?? DateTime.now();
+    final acked = receipt.isAcknowledged;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Recibo de pago')),
@@ -42,7 +89,7 @@ class ReceiptScreen extends ConsumerWidget {
               children: [
                 Container(height: 6, color: AppTheme.primary),
                 Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                   child: Column(
                     children: [
                       Container(
@@ -54,52 +101,83 @@ class ReceiptScreen extends ConsumerWidget {
                         child: Image.asset(AppInfo.logoAsset, width: 48, height: 48),
                       ),
                       const SizedBox(height: 12),
-                      Text(AppInfo.name, style: theme.textTheme.titleLarge),
-                      Text('RECIBO DE PAGO',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            letterSpacing: 1.5,
-                            color: theme.colorScheme.onSurfaceVariant,
+                      Text('Recibo de pago', style: theme.textTheme.titleLarge),
+                      Text(
+                        (committee?.name ?? AppInfo.name).toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          letterSpacing: 1.5,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Banda del monto: el protagonista del recibo.
+                Container(
+                  width: double.infinity,
+                  color: AppTheme.primarySoft,
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    children: [
+                      Text('Monto total',
+                          style: theme.textTheme.labelLarge?.copyWith(color: AppTheme.primary)),
+                      const SizedBox(height: 4),
+                      Text('\$${amount.toStringAsFixed(2)}',
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w800,
                           )),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.green.shade50,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle, color: Colors.green.shade700, size: 20),
+                            Icon(acked ? Icons.done_all : Icons.check_circle,
+                                color: Colors.green.shade700, size: 18),
                             const SizedBox(width: 8),
-                            Text('Pago registrado',
-                                style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                            Flexible(
+                              child: Text(
+                                acked ? 'El residente confirmó de recibido' : 'Pago registrado',
+                                style: TextStyle(
+                                    color: Colors.green.shade700, fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      _Field(label: 'Nombre del vecino', value: member.name),
-                      const Divider(height: 32),
+                    ],
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      _Field(label: 'Residente', value: member.name),
+                      const SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: _Field(label: 'Periodo', value: period)),
-                          _Field(
-                            label: 'Monto',
-                            value: '\$${amount.toStringAsFixed(2)}',
-                            valueColor: AppTheme.primary,
-                            alignEnd: true,
+                          Expanded(child: _Field(label: 'Concepto', value: concepto)),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _Field(label: 'Fecha y hora', value: formatDateTime(fecha)),
                           ),
                         ],
                       ),
-                      const Divider(height: 32),
-                      _Field(
-                        label: 'Fecha y hora',
-                        value: '${fecha.day}/${fecha.month}/${fecha.year}, '
-                            '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}',
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: _DashedDivider(),
                       ),
-                      const SizedBox(height: 16),
-                      _Field(label: 'Referencia', value: '#${receipt.id}'),
+                      _Field(label: 'Folio', value: '#${PdfService.shortRef(receipt.id)}'),
                       const SizedBox(height: 24),
                       Text(
                         AppInfo.receiptFooter,
@@ -118,45 +196,16 @@ class ReceiptScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: AppTheme.whatsapp),
-            onPressed: () async {
-              final user = ref.read(sessionProvider);
-              final bytes = await PdfService.buildReceipt(
-                receipt: receipt,
-                member: member,
-                amount: amount,
-                committeeName: committee?.name ?? 'Comité de agua',
-                adminName: user?.name ?? '',
-                period: period,
-                committeeVerified: committee?.isVerified ?? true,
-              );
-              // El recibo se manda como IMAGEN (se previsualiza en WhatsApp).
-              await ShareService.sharePdfAsImage(
-                bytes,
-                filename: 'recibo-${member.name}',
-                caption: WhatsApp.receiptMessage(
-                  memberName: member.name,
-                  committeeName: committee?.name ?? 'tu comité',
-                  amount: amount,
-                  period: period,
-                ),
-              );
-            },
+            onPressed: () =>
+                shareReceiptByWhatsApp(ref, receipt: receipt, member: member, amount: amount),
             icon: const Icon(Icons.send),
-            label: const Text('Enviar por WhatsApp'),
+            label: const Text('Compartir por WhatsApp'),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              final user = ref.read(sessionProvider);
-              final bytes = await PdfService.buildReceipt(
-                receipt: receipt,
-                member: member,
-                amount: amount,
-                committeeName: committee?.name ?? 'Comité de agua',
-                adminName: user?.name ?? '',
-                period: period,
-                committeeVerified: committee?.isVerified ?? true,
-              );
+              final bytes =
+                  await buildReceiptPdf(ref, receipt: receipt, member: member, amount: amount);
               await PdfService.share(bytes, filename: 'recibo-${receipt.id}.pdf');
             },
             icon: const Icon(Icons.picture_as_pdf_outlined),
@@ -165,16 +214,8 @@ class ReceiptScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
-              final user = ref.read(sessionProvider);
-              final bytes = await PdfService.buildReceipt(
-                receipt: receipt,
-                member: member,
-                amount: amount,
-                committeeName: committee?.name ?? 'Comité de agua',
-                adminName: user?.name ?? '',
-                period: period,
-                committeeVerified: committee?.isVerified ?? true,
-              );
+              final bytes =
+                  await buildReceiptPdf(ref, receipt: receipt, member: member, amount: amount);
               await PdfService.printDoc(bytes);
             },
             icon: const Icon(Icons.print_outlined),
@@ -194,28 +235,44 @@ class ReceiptScreen extends ConsumerWidget {
   }
 }
 
+/// Línea punteada separadora, como en los recibos de papel.
+class _DashedDivider extends StatelessWidget {
+  const _DashedDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.outlineVariant;
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        const dashWidth = 6.0, gap = 5.0;
+        final count = (constraints.maxWidth / (dashWidth + gap)).floor();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < count; i++)
+              SizedBox(width: dashWidth, height: 1.4, child: ColoredBox(color: color)),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _Field extends StatelessWidget {
-  const _Field({
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.alignEnd = false,
-  });
+  const _Field({required this.label, required this.value});
   final String label;
   final String value;
-  final Color? valueColor;
-  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(label,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 2),
-        Text(value,
-            style: theme.textTheme.titleMedium?.copyWith(color: valueColor, fontWeight: FontWeight.w700)),
+        Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ],
     );
   }

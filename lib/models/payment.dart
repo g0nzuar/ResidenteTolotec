@@ -1,5 +1,3 @@
-import 'enums.dart';
-
 /// Pago registrado. Tabla `payments`.
 ///
 /// AUDIT TRAIL: los pagos no se borran. Para revertir uno se marca
@@ -14,8 +12,10 @@ class Payment {
     required this.paymentDate,
     required this.monthCovered,
     required this.registeredById,
-    this.method = PaymentMethod.cash,
+    this.method = 'cash',
     this.notes,
+    this.concept,
+    this.isOneOff = false,
     this.isCancelled = false,
     this.cancellationReason,
     this.cancelledById,
@@ -31,8 +31,20 @@ class Payment {
   /// Periodo que cubre el pago, formato 'YYYY-MM' (ej. '2026-06').
   final String monthCovered;
   final String registeredById;
-  final PaymentMethod method;
+
+  /// `code` de una fila de `payment_methods` (catálogo editable por el
+  /// Superadmin — ver [migración 069]). No es un enum: puede haber valores
+  /// nuevos que la app aún no conoce; se muestra el `label` del catálogo.
+  final String method;
   final String? notes;
+
+  /// Concepto en texto libre del cobro (ej. "Renta de junio", "Depósito").
+  /// Se muestra en el listado de cobros y en el recibo.
+  final String? concept;
+
+  /// PAGO ÚNICO: cobro fuera del ciclo de renta (depósito, penalización, cuota
+  /// extra). NO baja el adeudo del residente ni recorre su próximo vencimiento.
+  final bool isOneOff;
 
   final bool isCancelled;
   final String? cancellationReason;
@@ -53,6 +65,8 @@ class Payment {
         registeredById: registeredById,
         method: method,
         notes: notes,
+        concept: concept,
+        isOneOff: isOneOff,
         isCancelled: true,
         cancellationReason: reason,
         cancelledById: byUserId,
@@ -67,8 +81,10 @@ class Payment {
         paymentDate: DateTime.parse(json['payment_date'] as String),
         monthCovered: json['month_covered'] as String,
         registeredById: json['registered_by_id'] as String,
-        method: PaymentMethod.fromValue(json['payment_method'] as String? ?? 'cash'),
+        method: json['payment_method'] as String? ?? 'cash',
         notes: json['notes'] as String?,
+        concept: json['concept'] as String?,
+        isOneOff: json['is_one_off'] as bool? ?? false,
         isCancelled: json['is_cancelled'] as bool? ?? false,
         cancellationReason: json['cancellation_reason'] as String?,
         cancelledById: json['cancelled_by_id'] as String?,
@@ -83,8 +99,10 @@ class Payment {
         'payment_date': paymentDate.toUtc().toIso8601String(),
         'month_covered': monthCovered,
         'registered_by_id': registeredById,
-        'payment_method': method.value,
+        'payment_method': method,
         'notes': notes,
+        'concept': concept,
+        'is_one_off': isOneOff,
         'is_cancelled': isCancelled,
         'cancellation_reason': cancellationReason,
         'cancelled_by_id': cancelledById,

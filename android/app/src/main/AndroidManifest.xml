@@ -9,7 +9,7 @@
     <!-- Notificaciones push (FCM). Android 13+ exige pedir este permiso. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="El Agua"
+        android:label="Residente TOLOTEC"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -42,7 +42,7 @@
         <!-- Canal por defecto para las notificaciones push (FCM lo crea solo). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="el_agua_default" />
+            android:value="inquilino_default" />
         <!-- Ícono (silueta blanca del ajolote) y color de marca para el push. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

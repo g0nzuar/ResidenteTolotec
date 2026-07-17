@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aguaadmin/data/local/local_store.dart';
-import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
-import 'package:aguaadmin/data/offline/offline_repositories.dart';
-import 'package:aguaadmin/data/repositories/repositories.dart';
-import 'package:aguaadmin/models/payment.dart';
+import 'package:inquilino_tolotec/data/local/local_store.dart';
+import 'package:inquilino_tolotec/data/mock/in_memory_repositories.dart';
+import 'package:inquilino_tolotec/data/offline/offline_repositories.dart';
+import 'package:inquilino_tolotec/data/repositories/repositories.dart';
+import 'package:inquilino_tolotec/models/payment.dart';
 
 /// Conectividad falsa controlable.
 class _FakeConnectivity implements ConnectivityService {

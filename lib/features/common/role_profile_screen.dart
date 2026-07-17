@@ -55,7 +55,7 @@ class RoleProfileScreen extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(Icons.person_add_alt),
               title: const Text('Solicitudes para unirse'),
-              subtitle: const Text('Aprobar vecinos que quieren seguir el comité'),
+              subtitle: const Text('Aprobar residentes que quieren unirse al inmueble'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const JoinRequestsScreen()),
@@ -104,15 +104,15 @@ class RoleProfileScreen extends ConsumerWidget {
                     spacing: 8,
                     children: [
                       ActionChip(
-                        label: const Text('Tesorero'),
+                        label: Text(UserRole.admin.label),
                         onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.admin),
                       ),
                       ActionChip(
-                        label: const Text('Vocal'),
+                        label: Text(UserRole.vocal.label),
                         onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.vocal),
                       ),
                       ActionChip(
-                        label: const Text('Vecino'),
+                        label: Text(UserRole.member.label),
                         onPressed: () => ref.read(sessionProvider.notifier).previewRole(UserRole.member),
                       ),
                     ],

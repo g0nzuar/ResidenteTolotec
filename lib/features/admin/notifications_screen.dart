@@ -15,7 +15,6 @@ import 'anomalies_screen.dart';
 import 'join_requests_screen.dart';
 import 'meetings_screen.dart';
 import 'members_screen.dart';
-import 'tariff_screen.dart';
 
 /// Lleva al usuario a la pantalla/elemento que corresponde a la notificación.
 void openNotificationTarget(BuildContext context, WidgetRef ref, AppNotification n) {
@@ -53,10 +52,12 @@ void openNotificationTarget(BuildContext context, WidgetRef ref, AppNotification
       }
       return;
     case NotificationType.tariffChanged:
+      // Cambio de cuota (ahora por residente): el staff va a la lista de
+      // residentes; el residente a su inicio (muestra "Mi renta").
       if (isStaff) {
-        push(const TariffScreen());
+        push(wrap('Residentes', const MembersScreen()));
       } else {
-        memberTab(1); // Mis pagos
+        memberTab(0);
       }
       return;
     case NotificationType.paymentReceived:
@@ -64,9 +65,19 @@ void openNotificationTarget(BuildContext context, WidgetRef ref, AppNotification
     case NotificationType.paymentPending:
     case NotificationType.receiptAcknowledged:
       if (isStaff) {
-        push(wrap('Vecinos', const MembersScreen()));
+        push(wrap('Residentes', const MembersScreen()));
       } else {
         memberTab(1); // Mis pagos
+      }
+      return;
+    case NotificationType.paymentDueSoon:
+    case NotificationType.paymentDueToday:
+      // Vencimiento de renta: el staff ve a sus residentes; el residente, su inicio
+      // (que muestra su renta y próximo pago).
+      if (isStaff) {
+        push(wrap('Residentes', const MembersScreen()));
+      } else {
+        memberTab(0);
       }
       return;
     case NotificationType.joinRequested:
@@ -96,6 +107,7 @@ void openNotificationTarget(BuildContext context, WidgetRef ref, AppNotification
       return;
     case NotificationType.committeePending:
     case NotificationType.ineSubmitted:
+    case NotificationType.bugReported:
       return; // notificaciones del super: sin destino directo
   }
 }
@@ -180,5 +192,8 @@ class _NotificationTile extends ConsumerWidget {
         NotificationType.joinApproved => Icons.how_to_reg_outlined,
         NotificationType.joinRejected => Icons.person_off_outlined,
         NotificationType.meetingCalled => Icons.groups,
+        NotificationType.paymentDueSoon => Icons.event_outlined,
+        NotificationType.paymentDueToday => Icons.notification_important_outlined,
+        NotificationType.bugReported => Icons.bug_report_outlined,
       };
 }

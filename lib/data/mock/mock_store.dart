@@ -1,5 +1,8 @@
 import '../../models/app_user.dart';
+import '../../models/bug_report.dart';
+import '../../models/catalog_entry.dart';
 import '../../models/committee.dart';
+import '../../models/failure_type.dart';
 import '../../models/member.dart';
 import '../../models/payment.dart';
 import '../../models/expense.dart';
@@ -8,6 +11,8 @@ import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
+import '../../models/contract.dart';
+import '../../models/room.dart';
 import '../../models/legal_document.dart';
 import '../../models/meeting.dart';
 import '../../models/enums.dart';
@@ -33,7 +38,10 @@ class MockStore {
   final List<Announcement> announcements = [];
   final List<AppNotification> notifications = [];
   final List<TariffChange> tariffHistory = [];
+  final List<Contract> contracts = [];
+  final List<Room> rooms = [];
   final List<AnomalyReport> anomalies = [];
+  final List<BugReport> bugReports = [];
 
   /// Textos legales (Términos/Privacidad/Contrato) editables por el super usuario.
   final List<LegalDocument> legalDocuments = [
@@ -45,6 +53,31 @@ class MockStore {
   /// Usuarios que ya aceptaron los textos legales (demo).
   final Set<String> legalAcceptedUserIds = {};
 
+  /// Catálogos editables por el Superadmin (migración 069). Mismos valores
+  /// default que la migración SQL, para que mock y Supabase arranquen igual.
+  final List<CatalogEntry> paymentMethods = [
+    const CatalogEntry(code: 'cash', label: 'Efectivo', sortOrder: 0),
+    const CatalogEntry(code: 'transfer', label: 'Transferencia', sortOrder: 1),
+    const CatalogEntry(code: 'check', label: 'Cheque', sortOrder: 2),
+  ];
+  final List<CatalogEntry> expenseCategories = [
+    const CatalogEntry(code: 'chlorine', label: 'Cloro', icon: 'science_outlined', sortOrder: 0),
+    const CatalogEntry(code: 'electricity', label: 'Electricidad', icon: 'bolt_outlined', sortOrder: 1),
+    const CatalogEntry(code: 'maintenance', label: 'Mantenimiento', icon: 'build_outlined', sortOrder: 2),
+    const CatalogEntry(
+        code: 'labor', label: 'Fontanero / mano de obra', icon: 'engineering_outlined', sortOrder: 3),
+    const CatalogEntry(code: 'other', label: 'Otro', icon: 'receipt_long_outlined', sortOrder: 4),
+  ];
+  final List<FailureType> failureTypes = [
+    const FailureType(id: 'ft-1', name: 'Fuga de agua', sortOrder: 0),
+    const FailureType(id: 'ft-2', name: 'Falla eléctrica', sortOrder: 1),
+    const FailureType(id: 'ft-3', name: 'Plomería o drenaje', sortOrder: 2),
+    const FailureType(id: 'ft-4', name: 'Cerradura o puerta', sortOrder: 3),
+    const FailureType(id: 'ft-5', name: 'Humedad o moho', sortOrder: 4),
+    const FailureType(id: 'ft-6', name: 'Plaga', sortOrder: 5),
+    const FailureType(id: 'ft-7', name: 'Otro', sortOrder: 6),
+  ];
+
   /// Reuniones y su asistencia (demo).
   final List<Meeting> meetings = [];
   final Map<String, Set<String>> attendanceByMeeting = {};
@@ -52,33 +85,51 @@ class MockStore {
   /// Avisos marcados como vistos (demo: por el usuario en sesión).
   final Set<String> announcementReadIds = {};
 
-  /// Usuario tesorero de ejemplo, sesión activa por defecto en modo mock.
+  /// Usuario EN SESIÓN del modo demo. Arranca como SUPER USUARIO para poder
+  /// probar "Ver la app como…" (previsualizar cada rol sin cerrar sesión). Es
+  /// MUTABLE: los cambios de perfil/ajustes se guardan aquí durante la sesión.
+  /// (El mock no persiste al cerrar la app; la persistencia real es del backend.)
+  late AppUser session;
+
+  /// Administrador de ejemplo del inmueble `c-1` (autor de los datos sembrados).
   late final AppUser demoAdmin;
 
   void _seed() {
     demoAdmin = const AppUser(
       id: 'u-admin',
       phone: '5500000000',
-      name: 'José Tesorero',
+      name: 'José Administrador',
       photoUrl: 'https://example.com/photo.jpg',
       roleDefault: UserRole.admin,
       activeCommitteeId: 'c-1',
       ineStatus: IdentityStatus.approved,
     );
-    users.add(demoAdmin);
 
-    // Otras cuentas de ejemplo para la administración de perfiles del super usuario.
-    users.addAll(const [
-      AppUser(
+    // Sesión demo = super usuario (con inmueble activo para que "Ver como
+    // Administrador/Residente" muestre datos reales del inmueble c-1).
+    session = const AppUser(
+      id: 'u-super',
+      phone: '5500000099',
+      name: 'Carlos (Super usuario)',
+      email: 'carlos.gonzuar@gmail.com',
+      roleDefault: UserRole.admin,
+      activeCommitteeId: 'c-1',
+      isSuperUser: true,
+      ineStatus: IdentityStatus.approved,
+    );
+
+    users.addAll([
+      demoAdmin,
+      const AppUser(
         id: 'u-vocal',
         phone: '5500000001',
-        name: 'Lucía Vocal',
+        name: 'Lucía Auxiliar',
         email: 'lucia@example.com',
         roleDefault: UserRole.vocal,
         activeCommitteeId: 'c-1',
         ineStatus: IdentityStatus.approved,
       ),
-      AppUser(
+      const AppUser(
         id: 'u-vecino',
         phone: '5500000002',
         name: 'María López',
@@ -86,31 +137,35 @@ class MockStore {
         roleDefault: UserRole.member,
         activeCommitteeId: 'c-1',
       ),
-      AppUser(
-        id: 'u-super',
-        phone: '5500000099',
-        name: 'José Administrador',
-        email: 'jose@example.com',
-        roleDefault: UserRole.admin,
-        isSuperUser: true,
-      ),
+      session,
     ]);
 
     committees.add(const Committee(
       id: 'c-1',
-      name: 'Comité de Agua La Esperanza',
+      name: 'Departamentos La Esperanza',
       adminId: 'u-admin',
-      tariffAmount: 150,
-      location: 'Colonia La Esperanza, Toluca',
+      tariffAmount: 0, // la cuota es por residente (ver ficha)
+      location: 'Av. Reforma 123, Col. Centro, Toluca',
       bankAccount: '0123 4567 8901 2345',
       subscriptionTier: SubscriptionTier.free,
     ));
 
+    rooms.addAll(const [
+      Room(id: 'room-1', committeeId: 'c-1', name: 'Depto 1A'),
+      Room(id: 'room-2', committeeId: 'c-1', name: 'Depto 1B'),
+      Room(id: 'room-3', committeeId: 'c-1', name: 'Depto 2A'),
+    ]);
+
+    final now = DateTime.now();
+    DateTime due(int day) => DateTime(now.year, now.month, day);
     final seedMembers = <Member>[
-      const Member(id: 'm-1', committeeId: 'c-1', name: 'María López', serviceNumber: 1, monthsPastDue: 0),
-      const Member(id: 'm-2', committeeId: 'c-1', name: 'Juan Pérez', serviceNumber: 2, monthsPastDue: 2, debtTotal: 300),
+      Member(id: 'm-1', committeeId: 'c-1', name: 'María López', serviceNumber: 1, monthsPastDue: 0,
+          billingAmount: 3500, billingFrequency: BillingFrequency.monthly, nextDueDate: due(5), roomId: 'room-1'),
+      Member(id: 'm-2', committeeId: 'c-1', name: 'Juan Pérez', serviceNumber: 2, monthsPastDue: 2, debtTotal: 7000,
+          billingAmount: 3500, billingFrequency: BillingFrequency.monthly, nextDueDate: due(1), roomId: 'room-2'),
       const Member(id: 'm-3', committeeId: 'c-1', name: 'Rosa Méndez', serviceNumber: 3, monthsPastDue: 0),
-      const Member(id: 'm-4', committeeId: 'c-1', name: 'Pedro Ramírez', serviceNumber: 4, monthsPastDue: 5, debtTotal: 750),
+      Member(id: 'm-4', committeeId: 'c-1', name: 'Pedro Ramírez', serviceNumber: 4, monthsPastDue: 5, debtTotal: 17500,
+          billingAmount: 3500, billingFrequency: BillingFrequency.monthly, nextDueDate: due(10)),
     ];
     members.addAll(seedMembers);
 
@@ -118,7 +173,7 @@ class MockStore {
       id: 'p-1',
       committeeId: 'c-1',
       memberId: 'm-1',
-      amount: 150,
+      amount: 3500,
       paymentDate: DateTime.now(),
       monthCovered: _currentMonth(),
       registeredById: 'u-admin',
@@ -131,7 +186,7 @@ class MockStore {
       committeeId: 'c-1',
       memberId: 'm-1',
       issuedByAdminId: 'u-admin',
-      description: 'Cuota de agua',
+      description: 'Cuota de renta',
       details: 'Pago correspondiente al periodo actual.',
       generatedAt: DateTime.now(),
       sentVia: 'whatsapp',
@@ -141,8 +196,8 @@ class MockStore {
     expenses.add(Expense(
       id: 'e-1',
       committeeId: 'c-1',
-      category: ExpenseCategory.electricity,
-      description: 'Luz de la bomba (junio)',
+      category: 'electricity',
+      description: 'Luz de áreas comunes',
       amount: 1200,
       expenseDate: DateTime.now(),
       registeredById: 'u-admin',
@@ -150,8 +205,8 @@ class MockStore {
     expenses.add(Expense(
       id: 'e-2',
       committeeId: 'c-1',
-      category: ExpenseCategory.chlorine,
-      description: 'Cloro para el tanque',
+      category: 'maintenance',
+      description: 'Reparación de plomería',
       amount: 450,
       expenseDate: DateTime.now(),
       registeredById: 'u-admin',
@@ -160,8 +215,8 @@ class MockStore {
     announcements.add(Announcement(
       id: 'a-1',
       committeeId: 'c-1',
-      title: 'Corte de agua programado',
-      content: 'El sábado se suspende el servicio de 8am a 12pm por mantenimiento de la bomba.',
+      title: 'Recordatorio de renta',
+      content: 'Les recordamos que la renta de este mes vence el día 5. ¡Gracias por su puntualidad!',
       createdById: 'u-admin',
       createdAt: DateTime.now(),
     ));

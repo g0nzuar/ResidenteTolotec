@@ -25,7 +25,7 @@ class JoinRequestsScreen extends ConsumerWidget {
       ref.invalidate(membersProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(approved ? 'Vecino agregado al comité' : 'Solicitud rechazada')),
+          SnackBar(content: Text(approved ? 'Residente agregado al inmueble' : 'Solicitud rechazada')),
         );
       }
     } catch (e) {
@@ -77,7 +77,7 @@ class JoinRequestsScreen extends ConsumerWidget {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(r.requesterName ?? 'Vecino',
+                                      Text(r.requesterName ?? 'Residente',
                                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                                       if (r.createdAt != null)
                                         Text('Solicitó el ${formatDateTime(r.createdAt)}',

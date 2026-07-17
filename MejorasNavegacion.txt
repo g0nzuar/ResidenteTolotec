@@ -1,0 +1,31 @@
+Super admin
+Se dividirá en 3 botones hasta abajo
+Antes: |Global|Inmuebles|Cuentas|Auditoria|Perfil|
+Ahora: |Global (icono globe_book)|Estado (icono bubble_chart)|Administrar (icono admin_panel_settings)|Perfil (icono user_attributes)|
+Al dar clic en cada botón aparecerá lo siguiente en cada uno:
+
+Pantalla Administrar
+    Tendrá el botón "Administrar Catálogos" (icono list) que Añade la funcionalidad para que este pueda administrar los catálogos predeterminados, por ejemplo dar de alta, editar o eliminar las formas de pago, categorías de gastos, tipos de desperfectos, etc.
+    Concentrará el botón para "Aviso de Privacidad y términos" (icono  attribution) que se encontraba en el Perfil -> Se mueve de pantalla Perfil a esta pantalla
+    Tendrá también el botón Textos legales, Términos, Privacidad  y Deslinde (los acepta cada usuario al registrarse) (icono gavel)-> se mueve de pantalla Global a esta
+    
+Boton Global
+    Deja la pantalla de Administradores que tiene la ficha "Administradores" "Inmuebles" y "Residentes" como la global y al dar clic en cada una:
+        Administradores: muestre el listado de Administradores con la opción "Inhabilitar Administrador"
+        Inmuebles: Muestre el listado de Inmuebles registhrados en la app, cada ficha de inmueble listado mostrará cuandos admins, auxiliares y inquilinos tiene
+        Residentes: Muestre el listado de todos los residentes regigstrados en la app
+Pantalla Estatus (será para saber el estado general del aplicativo):
+    Mostrará una ficha con los totales (solo totales), la icha puede ser de 2 pisos:
+        Total de usuariose inmuebles registrados enla aplicacion
+        Total de Pagos registrados, incidencias reportadas, avisos, notificaciones, etc
+
+    Otra ficha que Mostrará datos relevantes de la actividad de los usuarios (los que tu consideres pertinentes y faciles de implementar)
+    Si es posible también mostrar el uso de BD general de supabase y firebase (opcional solo si no complica)
+
+    Apartado Bugs (icono bug_report)
+        Mostrará el listado de bugs reportados por los usuarios (cualquier perfil) puedes replicar una funcionalidad similar a la de el reporte de anomalías pero esta vez de usarios a super admin es decir: admin, auxiliar, residente --> Super Admin
+        Este botón de reportar error en la aplicación puedes añadirlo hasta abajo del perfil de todos los usuarios
+
+
+
+

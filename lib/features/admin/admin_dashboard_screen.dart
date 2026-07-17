@@ -5,18 +5,23 @@ import '../../core/theme/app_theme.dart';
 import '../../models/announcement.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
-import 'announcements_screen.dart';
-import 'expenses_screen.dart';
+import '../../models/member.dart';
+import '../../models/room.dart';
+import 'announcements_meetings_screen.dart';
+import 'collected_payments_screen.dart';
 import 'members_screen.dart';
+import 'payments_expenses_screen.dart';
 import 'reports_screen.dart';
+import 'residents_directory_screen.dart';
+import 'rooms_screen.dart';
 
 const _meses = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
 ];
 
-/// Inicio del tesorero (Stitch: "inicio_tesorero"): resumen del mes, accesos
-/// rápidos y avisos recientes. Datos reales de los providers (hoy mock).
+/// Inicio del administrador: resumen del mes con tarjetas que abren su detalle
+/// (cobros, quién debe, al corriente), accesos rápidos y avisos recientes.
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
 
@@ -26,13 +31,26 @@ class AdminDashboardScreen extends ConsumerWidget {
     final membersAsync = ref.watch(membersProvider);
     final paymentsAsync = ref.watch(committeePaymentsProvider);
     final announcementsAsync = ref.watch(announcementsProvider);
-    final mesActual = _meses[DateTime.now().month - 1];
+    final now = DateTime.now();
+    final mesActual = _meses[now.month - 1];
 
+    // Solo los cobros de ESTE mes (la tarjeta lo promete y su listado también).
     final collected = paymentsAsync.maybeWhen(
-      data: (p) => p.fold<double>(0, (s, e) => s + e.amount),
+      data: (p) => p
+          .where((e) =>
+              e.paymentDate.toLocal().year == now.year &&
+              e.paymentDate.toLocal().month == now.month)
+          .fold<double>(0, (s, e) => s + e.amount),
       orElse: () => 0.0,
     );
-    final paymentsCount = paymentsAsync.maybeWhen(data: (p) => p.length, orElse: () => 0);
+    final paymentsCount = paymentsAsync.maybeWhen(
+      data: (p) => p
+          .where((e) =>
+              e.paymentDate.toLocal().year == now.year &&
+              e.paymentDate.toLocal().month == now.month)
+          .length,
+      orElse: () => 0,
+    );
     final delinquents = membersAsync.maybeWhen(
       data: (m) => m.where((e) => e.isDelinquent).length,
       orElse: () => 0,
@@ -41,6 +59,13 @@ class AdminDashboardScreen extends ConsumerWidget {
       data: (m) => m.where((e) => e.isUpToDate).length,
       orElse: () => 0,
     );
+    // Ocupación de habitaciones (mismo criterio que la pestaña Administrar).
+    final rooms = ref.watch(roomsProvider).valueOrNull ?? const <Room>[];
+    final occupiedRoomIds = {
+      for (final m in membersAsync.valueOrNull ?? const <Member>[])
+        if (m.roomId != null) m.roomId,
+    };
+    final occupancy = rooms.isEmpty ? null : (occupiedRoomIds.length / rooms.length * 100).round();
     final pendientesSync = ref.watch(syncRunnerProvider)?.pendingCount ?? 0;
 
     return RefreshIndicator(
@@ -50,6 +75,7 @@ class AdminDashboardScreen extends ConsumerWidget {
         ref.invalidate(announcementsProvider);
         ref.invalidate(committeeAnomaliesProvider);
         ref.invalidate(myNotificationsProvider);
+        ref.invalidate(roomsProvider);
         await Future.wait([
           ref.read(membersProvider.future),
           ref.read(committeePaymentsProvider.future),
@@ -87,47 +113,117 @@ class AdminDashboardScreen extends ConsumerWidget {
         ],
         Text('Resumen de ${mesActual[0].toUpperCase()}${mesActual.substring(1)}',
             style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        Text('Estado del comité', style: theme.textTheme.headlineSmall),
+        Text('Estado del inmueble', style: theme.textTheme.headlineSmall),
         const SizedBox(height: 16),
 
-        // Tarjeta grande: cobrado este mes.
-        Card(
-          color: AppTheme.primary,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Cobrado este mes',
-                        style: theme.textTheme.titleMedium?.copyWith(color: Colors.white70)),
-                    const Icon(Icons.account_balance_wallet_outlined, color: Colors.white54),
-                  ],
+        // Pareja de fichas (como en Administrar): cobrado este mes → listado de
+        // cobros, y % de ocupación de habitaciones → catálogo de habitaciones.
+        // IntrinsicHeight: `stretch` directo dentro del ListView truena el layout.
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              flex: 3,
+              child: Card(
+                margin: EdgeInsets.zero,
+                color: AppTheme.primary,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CollectedPaymentsScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text('Cobrado este mes',
+                                  style: theme.textTheme.titleSmall?.copyWith(color: Colors.white70)),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.white54, size: 20),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          child: Text('\$${collected.toStringAsFixed(0)}',
+                              style: theme.textTheme.displaySmall?.copyWith(color: Colors.white)),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$paymentsCount ${paymentsCount == 1 ? 'pago' : 'pagos'} · toca para ver',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text('\$${collected.toStringAsFixed(0)}',
-                    style: theme.textTheme.displaySmall?.copyWith(color: Colors.white)),
-                const SizedBox(height: 4),
-                Text('$paymentsCount ${paymentsCount == 1 ? 'pago registrado' : 'pagos registrados'}',
-                    style: const TextStyle(color: Colors.white70)),
-              ],
+              ),
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RoomsScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.bed_outlined, color: AppTheme.primary),
+                        const SizedBox(height: 6),
+                        Text('Ocupación',
+                            style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13)),
+                        FittedBox(
+                          child: Text(
+                            occupancy == null ? '—' : '$occupancy%',
+                            style: const TextStyle(
+                                fontSize: 28, fontWeight: FontWeight.w800, color: AppTheme.primary),
+                          ),
+                        ),
+                        Text(
+                          rooms.isEmpty
+                              ? 'Sin habitaciones'
+                              : '${occupiedRoomIds.length} de ${rooms.length} ocupadas',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           ),
         ),
         const SizedBox(height: 12),
 
-        // Dos tarjetas: al corriente / deben.
+        // Dos tarjetas: al corriente / deben → abren el directorio filtrado.
         Row(
           children: [
             Expanded(
               child: _MiniCard(
                 label: 'Al corriente',
                 value: '$upToDate',
-                hint: 'vecinos',
+                hint: 'Toca para ver',
                 color: Colors.green.shade700,
                 bg: Colors.green.shade50,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const ResidentsDirectoryScreen(initialDelinquent: false)),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -135,9 +231,13 @@ class AdminDashboardScreen extends ConsumerWidget {
               child: _MiniCard(
                 label: 'Deben',
                 value: '$delinquents',
-                hint: 'vecinos',
+                hint: 'Toca para ver',
                 color: Colors.red.shade700,
                 bg: Colors.red.shade50,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const ResidentsDirectoryScreen(initialDelinquent: true)),
+                ),
               ),
             ),
           ],
@@ -155,18 +255,20 @@ class AdminDashboardScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _openMembers(context),
-                icon: const Icon(Icons.search),
-                label: const Text('Quién debe'),
+              child: _QuickAction(
+                icon: Icons.people,
+                label: 'Tus residentes',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ResidentsDirectoryScreen()),
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _push(context, const ReportsScreen(), 'Reportes'),
-                icon: const Icon(Icons.bar_chart),
-                label: const Text('Reportes'),
+              child: _QuickAction(
+                icon: Icons.auto_graph,
+                label: 'Reportes',
+                onTap: () => _push(context, const ReportsScreen(), 'Reportes'),
               ),
             ),
           ],
@@ -175,30 +277,41 @@ class AdminDashboardScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AnnouncementsScreen()),
+              child: _QuickAction(
+                icon: Icons.event_note,
+                label: 'Avisos y reuniones',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AnnouncementsMeetingsScreen()),
                 ),
-                icon: const Icon(Icons.campaign_outlined),
-                label: const Text('Avisos'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ExpensesScreen()),
+              child: _QuickAction(
+                icon: Icons.paid,
+                label: 'Pagos y gastos',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PaymentsExpensesScreen()),
                 ),
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('Gastos'),
               ),
             ),
           ],
         ),
         const SizedBox(height: 24),
 
-        Text('Avisos recientes', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Avisos recientes', style: theme.textTheme.titleMedium),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AnnouncementsMeetingsScreen()),
+              ),
+              child: const Text('Ver todos'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         announcementsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Text('No se pudieron cargar los avisos: $e'),
@@ -216,7 +329,7 @@ class AdminDashboardScreen extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Tus vecinos')),
+          appBar: AppBar(title: const Text('Tus residentes')),
           body: const MembersScreen(),
         ),
       ),
@@ -232,6 +345,45 @@ class AdminDashboardScreen extends ConsumerWidget {
   }
 }
 
+/// Acceso rápido como tarjeta grande (Stitch v2: ícono en cuadro tintado +
+/// etiqueta debajo), táctil y legible para dedos grandes.
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppTheme.primary, size: 26),
+              ),
+              const SizedBox(height: 12),
+              Text(label,
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MiniCard extends StatelessWidget {
   const _MiniCard({
     required this.label,
@@ -239,28 +391,43 @@ class _MiniCard extends StatelessWidget {
     required this.hint,
     required this.color,
     required this.bg,
+    this.onTap,
   });
   final String label;
   final String value;
   final String hint;
   final Color color;
   final Color bg;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       color: bg,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color)),
-            const SizedBox(height: 4),
-            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: color)),
-            Text(hint, style: TextStyle(color: color.withValues(alpha: 0.8))),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(label,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color)),
+                  ),
+                  Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.6)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: color)),
+              Text(hint, style: TextStyle(color: color.withValues(alpha: 0.8))),
+            ],
+          ),
         ),
       ),
     );

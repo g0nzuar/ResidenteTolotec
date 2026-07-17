@@ -11,7 +11,11 @@ library;
 import 'dart:typed_data';
 
 import '../../models/app_user.dart';
+import '../../models/bug_report.dart';
+import '../../models/catalog_entry.dart';
 import '../../models/committee.dart';
+import '../../models/failure_type.dart';
+import '../../models/finance_summary.dart';
 import '../../models/member.dart';
 import '../../models/my_data_export.dart';
 import '../../models/payment.dart';
@@ -21,6 +25,8 @@ import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/tariff_change.dart';
+import '../../models/contract.dart';
+import '../../models/room.dart';
 import '../../models/legal_document.dart';
 import '../../models/staff_profile.dart';
 import '../../models/join_request.dart';
@@ -61,7 +67,7 @@ class EmailConfirmationRequired implements Exception {
 /// (para no dejar el comité y su dinero huérfanos).
 class AccountOwnsCommitteeException implements Exception {
   const AccountOwnsCommitteeException([this.message =
-      'Administras un comité. Antes de eliminar tu cuenta, transfiere la administración o pide al super usuario que elimine el comité.']);
+      'Administras un inmueble. Antes de eliminar tu cuenta, transfiere la administración o pide al superadmin que elimine el inmueble.']);
   final String message;
   @override
   String toString() => message;
@@ -108,6 +114,11 @@ abstract interface class AuthRepository {
   /// cierre de sesión/reinstalación para no caer de nuevo en el onboarding.
   Future<void> setActiveCommittee({required String userId, required String committeeId});
 
+  /// Fija los días de anticipación de los recordatorios de vencimiento (global
+  /// del administrador; columna `users.reminder_days_before`). Devuelve el
+  /// usuario actualizado.
+  Future<AppUser> updateReminderDays({required String userId, required int days});
+
   /// Crea la cuenta de app de un vecino (rol member) vía Edge Function segura y
   /// le envía el correo de invitación. Devuelve la contraseña temporal para la
   /// ficha por WhatsApp y si el correo se envió.
@@ -133,6 +144,10 @@ abstract interface class AuthRepository {
   /// Para la pantalla de administración de perfiles.
   Future<List<AppUser>> listAllUsers();
 
+  /// Número de auxiliares (`committee_roles.role='vocal'`) por inmueble, en
+  /// todo el sistema (solo super usuario). Para el desglose por rol en Global.
+  Future<Map<String, int>> staffCountsByCommittee();
+
   /// El super usuario edita el perfil de OTRA cuenta: su rol y datos básicos
   /// (nombre, correo, teléfono). Nunca otorga ni quita el rol de Super usuario.
   /// El RLS (`users_super_all`) exige que quien llama sea super usuario.
@@ -143,6 +158,11 @@ abstract interface class AuthRepository {
     String? phone,
     UserRole? role,
   });
+
+  /// El super usuario INHABILITA (`suspended`=true) o REACTIVA (`false`) a un
+  /// administrador. Al inhabilitarlo, él y todos sus inmuebles quedan en solo
+  /// lectura (el backend lo aplica vía RLS y le avisa). El RLS exige super.
+  Future<AppUser> setUserSuspended({required String userId, required bool suspended});
 
   // ---- Verificación de identidad (INE) del staff ----
 
@@ -275,14 +295,124 @@ abstract interface class CommitteeRepository {
 
   /// Historial de cambios de tarifa del comité (para explicarlos en asamblea).
   Future<List<TariffChange>> tariffHistory(String committeeId);
+
+  /// Archiva un inmueble (baja lógica): se oculta de "Mis inmuebles" pero
+  /// conserva su historial (audit trail inmutable). Reversible por el super.
+  Future<void> archive(String committeeId);
+
+  /// Borra por completo un inmueble VACÍO (sin residentes ni pagos). Si tiene
+  /// datos, usar [archive] para no romper el historial de pagos.
+  Future<void> delete(String committeeId);
+
+  /// Resumen de recaudado/gastado para el residente (transparencia opcional,
+  /// `share_finances`). El llamador decide si mostrarlo según ese flag; la
+  /// implementación de Supabase además lo hace cumplir server-side (RLS/RPC).
+  Future<FinanceSummary> financeSummary(String committeeId);
+}
+
+/// Catálogo de HABITACIONES/unidades de un inmueble (rentas). El staff lo
+/// administra; se asignan a los residentes (`committee_members.room_id`).
+abstract interface class RoomRepository {
+  Future<List<Room>> byCommittee(String committeeId);
+  Future<Room> add(Room room);
+  Future<void> delete(String roomId);
+}
+
+/// Catálogos globales editables por el Superadmin: formas de pago y
+/// categorías de gasto (antes ENUMs fijos — migración 069). "Eliminar" en la
+/// UI es desactivar (`isActive=false`), nunca borrar de verdad, para no
+/// romper el historial de pagos/gastos que ya usan ese `code`.
+abstract interface class CatalogRepository {
+  Future<List<CatalogEntry>> paymentMethods();
+  Future<List<CatalogEntry>> expenseCategories();
+
+  /// Inserta o actualiza (por `code`) una forma de pago.
+  Future<CatalogEntry> upsertPaymentMethod(CatalogEntry entry);
+
+  /// Inserta o actualiza (por `code`) una categoría de gasto.
+  Future<CatalogEntry> upsertExpenseCategory(CatalogEntry entry);
+}
+
+/// Catálogo global de tipos de desperfecto sugeridos (editable por el
+/// Superadmin). Solo alimenta sugerencias de UI: `anomaly_reports.failure_type`
+/// sigue siendo texto libre, así que aquí sí se borra de verdad (sin FK).
+abstract interface class FailureTypeRepository {
+  Future<List<FailureType>> all();
+  Future<FailureType> add(FailureType type);
+  Future<void> delete(String id);
+}
+
+/// Reporte de error de la app (cualquier rol -> Superadmin). Sin acuse de
+/// vuelta al usuario que reportó.
+abstract interface class BugReportRepository {
+  /// Sube la captura (si hay) y crea el reporte. [screenshot] ya viene
+  /// comprimida (`ImageUtil.compressDocument`); esta función arma la ruta y
+  /// llena `screenshotPath` antes de insertar.
+  Future<BugReport> report(BugReport report, {Uint8List? screenshot});
+
+  /// Todos los reportes del sistema (RLS: solo el Superadmin los ve todos).
+  Future<List<BugReport>> all();
+
+  Future<void> markAttended({required String bugReportId, required String byUserId});
+
+  /// URL firmada de la captura (bucket privado `bug_reports`).
+  Future<String> screenshotSignedUrl(String path);
 }
 
 abstract interface class MemberRepository {
   Future<List<Member>> byCommittee(String committeeId);
 
+  /// Número de residentes por inmueble (mapa committeeId -> conteo). Solo super
+  /// usuario (el RLS deja al super ver todo el padrón). Para el listado de admins.
+  Future<Map<String, int>> memberCountsByCommittee();
+
   Future<Member> add(Member member);
 
   Future<Member> update(Member member);
+
+  /// Fija/cambia la CUOTA de renta de un residente (monto, periodicidad, primer
+  /// vencimiento y fin opcional) registrando el cambio en `tariff_history` con
+  /// `member_id` (el trigger notifica al residente). Devuelve el residente
+  /// actualizado. Ver CLAUDE.md > Cuota por residente.
+  Future<Member> changeBilling({
+    required Member member,
+    required double newAmount,
+    required BillingFrequency frequency,
+    required DateTime nextDueDate,
+    DateTime? endDate,
+    required String byUserId,
+    String? reason,
+  });
+
+  /// Historial de cambios de cuota de un residente (para su ficha/estado de cuenta).
+  Future<List<TariffChange>> billingHistory(String memberId);
+
+  /// Asigna (o desasigna, con `roomId` null) una habitación del catálogo al
+  /// residente. Actualización dirigida de `room_id`. Requiere conexión.
+  Future<Member> assignRoom({required Member member, String? roomId});
+}
+
+/// Imágenes del contrato firmado de un residente (bucket privado `contracts`).
+/// El staff del inmueble las sube/borra; el residente dueño las consulta.
+abstract interface class ContractRepository {
+  /// Contratos (imágenes) de un residente, del más reciente al más antiguo.
+  Future<List<Contract>> byMember(String memberId);
+
+  /// Sube una imagen (ya comprimida por la UI) al bucket privado y registra la
+  /// fila en `contracts`. `fileExt` = 'jpg' | 'png'.
+  Future<Contract> upload({
+    required String committeeId,
+    required String memberId,
+    required String uploadedById,
+    required Uint8List bytes,
+    required String fileExt,
+  });
+
+  /// URL firmada y temporal para mostrar la imagen del contrato.
+  Future<String> signedUrl(String storagePath);
+
+  /// Borra el contrato: el objeto de Storage y su fila (mismo criterio que INE).
+  Future<void> delete(Contract contract);
 }
 
 abstract interface class PaymentRepository {

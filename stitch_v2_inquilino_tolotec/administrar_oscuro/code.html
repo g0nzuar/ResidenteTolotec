@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TOLOTEC - Administrar</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {tertiary: "#d6bdea", "tertiary-fixed-dim": "#d6bdea", "inverse-surface": "#d1e6ec", "secondary-fixed-dim": "#78d5df", "inverse-on-surface": "#203338", secondary: "#78d5df", "on-surface-variant": "#bfc8c8", "on-primary": "#1a3439", "surface-container-highest": "#25383d", "on-surface": "#d1e6ec", "on-background": "#d1e6ec", "surface-container": "#0f2227", "on-tertiary-container": "#342245", "on-tertiary": "#3b284c", "on-secondary-container": "#d8fbff", "on-primary-fixed-variant": "#314b4f", "on-primary-fixed": "#031f23", "secondary-container": "#007c85", "primary-fixed": "#cbe8ed", "on-tertiary-fixed-variant": "#523f64", "on-error-container": "#ffdad6", "outline-variant": "#3f4848", "surface-container-high": "#1a2d32", error: "#ffb4ab", background: "#03161a", "on-secondary": "#00363b", "error-container": "#93000a", surface: "#03161a", primary: "#b0cbd1", "surface-container-lowest": "#001115", "surface-bright": "#293c41", "on-secondary-fixed-variant": "#004f55", "secondary-fixed": "#95f1fc", "primary-container": "#7a959a", "on-tertiary-fixed": "#251336", "on-error": "#690005", "surface-tint": "#b0cbd1", "primary-fixed-dim": "#b0cbd1", "tertiary-container": "#9e88b2", "on-secondary-fixed": "#002023", "surface-container-low": "#0a1e23", "surface-variant": "#25383d", "on-primary-container": "#132d32", "surface-dim": "#03161a", "inverse-primary": "#496367", "tertiary-fixed": "#f0dbff", outline: "#899392"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {unit: "8px", "touch-target": "56px", "margin-desktop": "64px", "gutter-desktop": "24px", "margin-mobile": "20px", "gutter-mobile": "16px"}, fontFamily: {"title-lg": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], headline: ["Plus Jakarta Sans"], display: ["Plus Jakarta Sans"], body: ["Plus Jakarta Sans"], label: ["Plus Jakarta Sans"]}, fontSize: {"title-lg": ["22px", {lineHeight: "28px", fontWeight: "600"}], "body-lg": ["18px", {lineHeight: "28px", fontWeight: "400"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", fontWeight: "600"}], "headline-lg": ["32px", {lineHeight: "40px", fontWeight: "600"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600"}], "display-lg": ["40px", {lineHeight: "52px", letterSpacing: "-0.02em", fontWeight: "700"}], "body-md": ["16px", {lineHeight: "24px", fontWeight: "400"}]}}}};</script>
+<style>
+        body {
+            background-color: #03161a;
+            color: #d1e6ec;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3f4848;
+            border-radius: 10px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body-md text-on-surface antialiased">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 bg-surface dark:bg-surface flex justify-between items-center px-margin-mobile py-4">
+<div class="flex items-center gap-3 transition-colors duration-200 active:opacity-80">
+<span class="material-symbols-outlined text-primary text-display-lg" data-icon="domain">domain</span>
+<h1 class="font-display-lg text-display-lg text-primary dark:text-primary tracking-tight">TOLOTEC</h1>
+</div>
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-200 active:opacity-80 text-primary">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</header>
+<main class="max-w-[1280px] mx-auto px-margin-mobile md:px-margin-desktop pt-6 pb-32">
+<!-- Header Section -->
+<section class="mb-8">
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">Administrar</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Gestiona tus propiedades, contratos y servicios digitales con herramientas profesionales diseñadas para la eficiencia corporativa.</p>
+</section>
+<!-- Management Bento Grid / List -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Main Content: 5-Item List -->
+<div class="lg:col-span-8 space-y-4">
+<div class="bg-surface-container dark:bg-[#1E2020] rounded-xl overflow-hidden border border-outline-variant/10 shadow-sm">
+<!-- Item 1: Inmuebles -->
+<button class="w-full flex items-center justify-between p-5 min-h-[80px] text-left hover:bg-surface-container-high transition-colors border-b border-outline-variant/10 group">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/20 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[32px]" data-icon="apartment">apartment</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Gestión de Inmuebles</h3>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Visualiza y edita tus activos inmobiliarios</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="chevron_right">chevron_right</span>
+</button>
+<!-- Item 2: Contratos -->
+<button class="w-full flex items-center justify-between p-5 min-h-[80px] text-left hover:bg-surface-container-high transition-colors border-b border-outline-variant/10 group">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[32px]" data-icon="description">description</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Contratos Vigentes</h3>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Revisión de documentos y firmas digitales</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="chevron_right">chevron_right</span>
+</button>
+<!-- Item 3: Pagos y Facturas -->
+<button class="w-full flex items-center justify-between p-5 min-h-[80px] text-left hover:bg-surface-container-high transition-colors border-b border-outline-variant/10 group">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/20 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[32px]" data-icon="account_balance_wallet">account_balance_wallet</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Finanzas y Facturación</h3>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Historial de pagos y reportes fiscales</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="chevron_right">chevron_right</span>
+</button>
+<!-- Item 4: Mantenimiento -->
+<button class="w-full flex items-center justify-between p-5 min-h-[80px] text-left hover:bg-surface-container-high transition-colors border-b border-outline-variant/10 group">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/20 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[32px]" data-icon="build">build</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Solicitudes Técnicas</h3>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Mantenimiento preventivo y correctivo</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="chevron_right">chevron_right</span>
+</button>
+<!-- Item 5: Usuarios -->
+<button class="w-full flex items-center justify-between p-5 min-h-[80px] text-left hover:bg-surface-container-high transition-colors group">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-xl bg-outline-variant/20 flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[32px]" data-icon="group">group</span>
+</div>
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface">Roles y Permisos</h3>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Configuración de accesos para tu equipo</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Side Card: Stats or Contextual Info -->
+<aside class="lg:col-span-4 space-y-6">
+<div class="bg-surface-container-high dark:bg-[#1E2020] rounded-xl p-6 border border-outline-variant/10">
+<h4 class="font-title-lg text-title-lg text-primary mb-4">Resumen Mensual</h4>
+<div class="space-y-4">
+<div class="flex justify-between items-center pb-3 border-b border-outline-variant/15">
+<span class="font-body-md text-on-surface-variant">Pagos Pendientes</span>
+<span class="font-title-lg text-title-lg text-on-surface">12</span>
+</div>
+<div class="flex justify-between items-center pb-3 border-b border-outline-variant/15">
+<span class="font-body-md text-on-surface-variant">Ocupación Media</span>
+<span class="font-title-lg text-title-lg text-on-surface">94%</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-md text-on-surface-variant">Alertas Críticas</span>
+<span class="font-title-lg text-title-lg text-error">2</span>
+</div>
+</div>
+<button class="w-full mt-6 bg-primary text-on-primary py-4 rounded-xl font-title-lg hover:opacity-90 active:scale-95 transition-all">
+                        Descargar Reporte PDF
+                    </button>
+</div>
+<div class="relative rounded-xl overflow-hidden h-[200px]">
+<div class="absolute inset-0 bg-gradient-to-t from-background to-transparent z-10"></div>
+<div class="w-full h-full bg-cover bg-center" data-alt="A professional, dark-themed corporate office building with minimalist architecture at night, featuring soft blue and teal glowing windows. The lighting is sophisticated and atmospheric, echoing a deep-sea palette of slate and teal. The scene communicates trust and stability for high-end property management software." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA8CQ1I52Ekg5IBKwpem-qaSgvszmspOnhtSPLI0UcRGCa8wr0xJaTwWI8X5TCYvD-WrKSGRQ8_Ld0Eji5aGyi0DWR_puWq2WqcmCm2tjNVVEpKDjoqQ1WpHBfEh5S7u3U_Z17hawkgMVCNMJGSEbKlDUdLChD-UtzbTt7khD1rDTJgfZExC0V4ObGJRudr5Pvs0bEh7smAB6gWZFQRcJ6uEx3zXIsIkDXoe7pBq5B9MH3aq9jCQlqOvejiH_FOJZ7NJsBExnpnhdo')"></div>
+<div class="absolute bottom-4 left-4 z-20">
+<p class="font-label-lg text-primary">Próxima actualización</p>
+<h5 class="font-title-lg text-on-surface">Módulo de IA Preventiva</h5>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin-mobile pb-safe bg-surface-container dark:bg-surface-container h-[80px] border-t border-outline-variant/15">
+<!-- Home -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant w-[64px] h-[48px] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-lg text-label-lg mt-1">Home</span>
+</button>
+<!-- Manage (Active) -->
+<button class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-on-secondary-container dark:text-on-secondary-container rounded-xl w-[64px] h-[48px] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="settings_account_box" style="font-variation-settings: 'FILL' 1;">settings_account_box</span>
+<span class="font-label-lg text-label-lg mt-1">Manage</span>
+</button>
+<!-- Profile -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant w-[64px] h-[48px] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-lg text-label-lg mt-1">Profile</span>
+</button>
+</nav>
+<!-- Interaction Script -->
+<script>
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('mousedown', function() {
+                this.style.opacity = '0.7';
+            });
+            button.addEventListener('mouseup', function() {
+                this.style.opacity = '1';
+            });
+            button.addEventListener('mouseleave', function() {
+                this.style.opacity = '1';
+            });
+        });
+    </script>
+</body></html>

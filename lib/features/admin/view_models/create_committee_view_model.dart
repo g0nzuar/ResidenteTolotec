@@ -15,28 +15,30 @@ class CreateCommitteeResult {
   final String? message;
 }
 
-/// Estado del formulario de crear comité (selecciones no textuales).
+/// Estado del formulario de crear inmueble (selecciones no textuales).
 class CreateCommitteeState {
   const CreateCommitteeState({
     this.state,
-    this.frequency = BillingFrequency.monthly,
     this.submitting = false,
+    this.propertyKind = PropertyKind.rental,
   });
 
   /// Estado de la república seleccionado (dropdown).
   final String? state;
-  final BillingFrequency frequency;
   final bool submitting;
+
+  /// Rentas vs. residencial: define el vocabulario que verá este inmueble.
+  final PropertyKind propertyKind;
 
   CreateCommitteeState copyWith({
     Object? state = _sentinel,
-    BillingFrequency? frequency,
     bool? submitting,
+    PropertyKind? propertyKind,
   }) =>
       CreateCommitteeState(
         state: state == _sentinel ? this.state : state as String?,
-        frequency: frequency ?? this.frequency,
         submitting: submitting ?? this.submitting,
+        propertyKind: propertyKind ?? this.propertyKind,
       );
 
   static const _sentinel = Object();
@@ -50,38 +52,38 @@ class CreateCommitteeViewModel extends AutoDisposeNotifier<CreateCommitteeState>
 
   void setState(String? value) => state = state.copyWith(state: value);
 
-  void setFrequency(BillingFrequency value) => state = state.copyWith(frequency: value);
+  void setPropertyKind(PropertyKind value) => state = state.copyWith(propertyKind: value);
 
   Future<CreateCommitteeResult> submit({
     required String name,
-    required String rawTariff,
     required String location,
     required String municipality,
     required String locality,
   }) async {
     if (state.submitting) {
       return const CreateCommitteeResult(CreateCommitteeStatus.validationError,
-          message: 'Ya se está creando el comité');
+          message: 'Ya se está creando el inmueble');
     }
-    final tariff = double.tryParse(rawTariff);
-    if (name.isEmpty || tariff == null || tariff <= 0) {
+    if (name.isEmpty) {
       return const CreateCommitteeResult(CreateCommitteeStatus.validationError,
-          message: 'Escribe el nombre y una cuota válida');
+          message: 'Escribe el nombre del inmueble');
     }
 
     state = state.copyWith(submitting: true);
     final user = ref.read(sessionProvider)!;
+    // La cuota es POR HABITANTE (se fija en la ficha de cada uno), no a nivel
+    // inmueble. `tariffAmount` es NOT NULL en la BD, así que va en 0 (sin uso).
     final committee = Committee(
       id: newId(),
       name: name,
       adminId: user.id,
-      tariffAmount: tariff,
+      tariffAmount: 0,
       location: location.isEmpty ? null : location,
       state: state.state,
       municipality: municipality.isEmpty ? null : municipality,
       locality: locality.isEmpty ? null : locality,
-      billingFrequency: state.frequency,
       createdAt: DateTime.now(),
+      propertyKind: state.propertyKind,
     );
     try {
       await ref.read(committeeRepositoryProvider).create(committee);
@@ -93,7 +95,7 @@ class CreateCommitteeViewModel extends AutoDisposeNotifier<CreateCommitteeState>
     } catch (e) {
       state = state.copyWith(submitting: false);
       return CreateCommitteeResult(CreateCommitteeStatus.failed,
-          message: 'No se pudo crear el comité: $e');
+          message: 'No se pudo crear el inmueble: $e');
     }
   }
 }

@@ -6,9 +6,6 @@ import '../../providers/session_providers.dart';
 import '../auth/security_screen.dart';
 import '../common/account_management_section.dart';
 import 'committee_settings_screen.dart';
-import 'join_requests_screen.dart';
-import 'meetings_screen.dart';
-import 'tariff_screen.dart';
 
 /// Mi perfil (tesorero): datos + foto (obligatoria) y cerrar sesión.
 /// Aún sin edición real; placeholder funcional para la primera versión.
@@ -41,7 +38,7 @@ class ProfileScreen extends ConsumerWidget {
                     : null,
               ),
               const SizedBox(height: 12),
-              Text(user?.name ?? 'Tesorero', style: theme.textTheme.headlineSmall),
+              Text(user?.name ?? 'Administrador', style: theme.textTheme.headlineSmall),
               Text(user?.roleDefault.label ?? '',
                   style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             ],
@@ -56,36 +53,6 @@ class ProfileScreen extends ConsumerWidget {
                 title: const Text('Mis datos'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _push(context, const EditProfileScreen()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.attach_money),
-                title: const Text('Cuota y periodicidad'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _push(context, const TariffScreen()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.groups_outlined),
-                title: const Text('Datos del comité'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _push(context, const CommitteeSettingsScreen()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.person_add_alt),
-                title: const Text('Solicitudes para unirse'),
-                subtitle: const Text('Aprobar vecinos que quieren seguir tu comité'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _push(context, const JoinRequestsScreen()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.groups),
-                title: const Text('Reunirse'),
-                subtitle: const Text('Convocar reunión y pasar lista'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _push(context, const MeetingsScreen()),
               ),
               const Divider(height: 1),
               ListTile(

@@ -56,7 +56,7 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
       await ref.read(committeeRepositoryProvider).update(updated);
       ref.invalidate(allCommitteesProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Comité actualizado')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Inmueble actualizado')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
@@ -71,7 +71,7 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
       ref.invalidate(allCommitteesProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(!c.isVerified ? 'Comité verificado' : 'Verificación retirada')),
+        SnackBar(content: Text(!c.isVerified ? 'Inmueble verificado' : 'Verificación retirada')),
       );
       Navigator.of(context).pop();
     } catch (e) {
@@ -92,13 +92,13 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: c.isVerified
-                ? const VerifiedChip(label: 'Comité verificado')
+                ? const VerifiedChip(label: 'Inmueble verificado')
                 : const PendingChip(label: 'Por aprobar'),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Nombre del comité', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Nombre del inmueble', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
@@ -141,16 +141,16 @@ class _SuperCommitteeScreenState extends ConsumerState<SuperCommitteeScreen> {
           OutlinedButton.icon(
             onPressed: () => _toggleVerify(c),
             icon: Icon(c.isVerified ? Icons.gpp_bad_outlined : Icons.verified_user_outlined),
-            label: Text(c.isVerified ? 'Quitar verificación' : 'Verificar comité'),
+            label: Text(c.isVerified ? 'Quitar verificación' : 'Verificar inmueble'),
           ),
           const Divider(height: 40),
-          Text('Miembros del comité', style: Theme.of(context).textTheme.titleMedium),
+          Text('Residentes del inmueble', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           membersAsync.when(
             loading: () => const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
             error: (e, _) => Text('No se pudieron cargar: $e'),
             data: (members) => members.isEmpty
-                ? Text('Sin vecinos en el padrón.', style: TextStyle(color: Colors.grey[600]))
+                ? Text('Sin residentes en el padrón.', style: TextStyle(color: Colors.grey[600]))
                 : Column(
                     children: [
                       for (final m in members)

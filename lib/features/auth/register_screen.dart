@@ -64,7 +64,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       await ref.read(sessionProvider.notifier).signUp(
             email: _email.text.trim(),
             password: _password.text,
-            name: _name.text.trim().isEmpty ? 'Tesorero' : _name.text.trim(),
+            name: _name.text.trim().isEmpty ? 'Administrador' : _name.text.trim(),
           );
       // Registra la aceptación legal del usuario recién creado.
       final newUser = ref.read(sessionProvider);

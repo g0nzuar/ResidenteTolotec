@@ -3,7 +3,6 @@
 // Los `value` en snake_case coinciden con los ENUM de Postgres definidos en
 // ANALISIS_ARQUITECTURA_MVP.md §3, para que el mapeo a/desde Supabase sea
 // directo (sin tablas de traducción).
-import 'package:flutter/material.dart';
 
 /// Rol de un usuario dentro de un comité. Ver CLAUDE.md > Roles.
 enum UserRole {
@@ -18,10 +17,11 @@ enum UserRole {
       UserRole.values.firstWhere((r) => r.value == value, orElse: () => UserRole.member);
 
   /// Etiqueta en español mexicano para mostrar en UI (lenguaje humano).
+  /// Ver glosario en CLAUDE.md: admin=Administrador, vocal=Auxiliar, member=Residente.
   String get label => switch (this) {
-        UserRole.admin => 'Tesorero',
-        UserRole.vocal => 'Vocal',
-        UserRole.member => 'Vecino',
+        UserRole.admin => 'Administrador',
+        UserRole.vocal => 'Auxiliar',
+        UserRole.member => 'Residente',
       };
 }
 
@@ -64,11 +64,21 @@ enum SubscriptionTier {
       SubscriptionTier.values.firstWhere((t) => t.value == value, orElse: () => SubscriptionTier.free);
 }
 
-/// Periodicidad de cobro de la tarifa.
+/// Periodicidad de cobro de la cuota de renta (por residente).
+///
+/// Los `value` snake_case coinciden con el ENUM Postgres `billing_frequency`
+/// (extendido en la migración 049). `quarterly` (Trimestral) se conserva por los
+/// datos legados de El Agua a nivel comité, pero NO se ofrece al fijar cuotas de
+/// renta: para eso está [rentalOptions] (las 7 del brief).
 enum BillingFrequency {
+  daily('daily'),
+  weekly('weekly'),
+  biweekly('biweekly'),
   monthly('monthly'),
   bimonthly('bimonthly'),
-  quarterly('quarterly');
+  quarterly('quarterly'),
+  semiannual('semiannual'),
+  annual('annual');
 
   const BillingFrequency(this.value);
   final String value;
@@ -76,11 +86,53 @@ enum BillingFrequency {
   static BillingFrequency fromValue(String value) =>
       BillingFrequency.values.firstWhere((f) => f.value == value, orElse: () => BillingFrequency.monthly);
 
+  /// Las 7 periodicidades que puede elegir un administrador para la renta
+  /// (excluye la legada `quarterly`). Ver CLAUDE.md > Decisiones de producto.
+  static const List<BillingFrequency> rentalOptions = [
+    daily,
+    weekly,
+    biweekly,
+    monthly,
+    bimonthly,
+    semiannual,
+    annual,
+  ];
+
   String get label => switch (this) {
+        BillingFrequency.daily => 'Diaria',
+        BillingFrequency.weekly => 'Semanal',
+        BillingFrequency.biweekly => 'Quincenal',
         BillingFrequency.monthly => 'Mensual',
         BillingFrequency.bimonthly => 'Bimestral',
         BillingFrequency.quarterly => 'Trimestral',
+        BillingFrequency.semiannual => 'Semestral',
+        BillingFrequency.annual => 'Anual',
       };
+
+  /// Avanza [from] un periodo, igual que el helper `add_billing_period` del
+  /// backend (migración 055): los saltos por mes recortan al fin de mes
+  /// (31-ene → 28/29-feb). Lo usa la UI para previsualizar el próximo vencimiento.
+  DateTime nextDate(DateTime from) => switch (this) {
+        BillingFrequency.daily => from.add(const Duration(days: 1)),
+        BillingFrequency.weekly => from.add(const Duration(days: 7)),
+        BillingFrequency.biweekly => from.add(const Duration(days: 14)),
+        BillingFrequency.monthly => _addMonths(from, 1),
+        BillingFrequency.bimonthly => _addMonths(from, 2),
+        BillingFrequency.quarterly => _addMonths(from, 3),
+        BillingFrequency.semiannual => _addMonths(from, 6),
+        BillingFrequency.annual => _addMonths(from, 12),
+      };
+}
+
+/// Suma [months] meses a [d] recortando el día al último del mes destino
+/// (para igualar el comportamiento de `+ interval 'N months'` de Postgres).
+DateTime _addMonths(DateTime d, int months) {
+  final total = d.month - 1 + months;
+  final year = d.year + total ~/ 12;
+  final month = total % 12 + 1;
+  final lastDay = DateTime(year, month + 1, 0).day; // día 0 del mes siguiente
+  final day = d.day < lastDay ? d.day : lastDay;
+  return DateTime(year, month, day);
 }
 
 /// Estado de un vecino respecto a sus pagos.
@@ -96,53 +148,21 @@ enum MemberStatus {
       MemberStatus.values.firstWhere((s) => s.value == value, orElse: () => MemberStatus.active);
 }
 
-/// Categoría de gasto del comité (cloro, luz, etc.) para el reporte de asamblea.
-enum ExpenseCategory {
-  chlorine('chlorine'),
-  electricity('electricity'),
-  maintenance('maintenance'),
-  labor('labor'),
-  other('other');
+/// Tipo de inmueble: define el vocabulario de UI (renta vs. cuota de
+/// mantenimiento) vía [CommitteeVocab]. Mapea al ENUM Postgres `property_kind`
+/// (migración 068).
+enum PropertyKind {
+  rental('rental'), // Casero-inquilino: cobra renta.
+  residential('residential'); // Admin de residencial: cobra cuota de mantenimiento.
 
-  const ExpenseCategory(this.value);
+  const PropertyKind(this.value);
   final String value;
 
-  static ExpenseCategory fromValue(String value) =>
-      ExpenseCategory.values.firstWhere((c) => c.value == value, orElse: () => ExpenseCategory.other);
+  static PropertyKind fromValue(String value) =>
+      PropertyKind.values.firstWhere((k) => k.value == value, orElse: () => PropertyKind.rental);
 
   String get label => switch (this) {
-        ExpenseCategory.chlorine => 'Cloro',
-        ExpenseCategory.electricity => 'Electricidad',
-        ExpenseCategory.maintenance => 'Mantenimiento',
-        ExpenseCategory.labor => 'Fontanero / mano de obra',
-        ExpenseCategory.other => 'Otro',
-      };
-
-  IconData get icon => switch (this) {
-        ExpenseCategory.chlorine => Icons.science_outlined,
-        ExpenseCategory.electricity => Icons.bolt_outlined,
-        ExpenseCategory.maintenance => Icons.build_outlined,
-        ExpenseCategory.labor => Icons.engineering_outlined,
-        ExpenseCategory.other => Icons.receipt_long_outlined,
-      };
-}
-
-/// Forma en que se recibió un pago. La app NO procesa el dinero (ver brief):
-/// solo registra cómo lo cobró el tesorero.
-enum PaymentMethod {
-  cash('cash'),
-  transfer('transfer'),
-  check('check');
-
-  const PaymentMethod(this.value);
-  final String value;
-
-  static PaymentMethod fromValue(String value) =>
-      PaymentMethod.values.firstWhere((m) => m.value == value, orElse: () => PaymentMethod.cash);
-
-  String get label => switch (this) {
-        PaymentMethod.cash => 'Efectivo',
-        PaymentMethod.transfer => 'Transferencia',
-        PaymentMethod.check => 'Cheque',
+        PropertyKind.rental => 'Renta (casero e inquilinos)',
+        PropertyKind.residential => 'Residencial (cuotas de mantenimiento)',
       };
 }

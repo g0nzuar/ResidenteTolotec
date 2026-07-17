@@ -30,14 +30,18 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addMember,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Agregar vecino'),
+        label: const Text('Agregar residente'),
       ),
       body: membersAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('No se pudieron cargar los vecinos: $e')),
+      error: (e, _) => Center(child: Text('No se pudieron cargar los residentes: $e')),
       data: (allMembers) {
-        // Los archivados (inactivos) no aparecen en las listas activas.
+        // Los dados de baja (inactivos) no aparecen en las listas activas.
         final members = allMembers.where((m) => m.status != MemberStatus.inactive).toList();
+        // Mapa id→nombre de habitación para etiquetar cada ficha.
+        final roomNames = <String, String>{
+          for (final r in ref.watch(roomsProvider).valueOrNull ?? const []) r.id: r.name,
+        };
         final q = _query.trim().toLowerCase();
         final filtered = members.where((m) {
           final matchesTab = _showDelinquent ? m.isDelinquent : m.isUpToDate;
@@ -57,7 +61,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
               child: TextField(
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
-                  hintText: 'Buscar por nombre o número de toma',
+                  hintText: 'Buscar por nombre o número',
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
                   border: OutlineInputBorder(
@@ -84,8 +88,8 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ArchivedMembersScreen()),
                 ),
-                icon: const Icon(Icons.archive_outlined, size: 18),
-                label: const Text('Ver archivados'),
+                icon: const Icon(Icons.person_off_outlined, size: 18),
+                label: const Text('Ver dados de baja'),
               ),
             ),
             Expanded(
@@ -96,7 +100,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                         const SizedBox(height: 160),
                         Center(
                           child: Text(
-                            _showDelinquent ? 'Nadie debe. ¡Buen trabajo!' : 'Sin vecinos al corriente.',
+                            _showDelinquent ? 'Nadie debe. ¡Buen trabajo!' : 'Sin residentes al corriente.',
                             style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                           ),
                         ),
@@ -106,7 +110,8 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         itemCount: filtered.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, i) => _MemberTile(member: filtered[i]),
+                        itemBuilder: (context, i) =>
+                            _MemberTile(member: filtered[i], roomName: roomNames[filtered[i].roomId]),
                       ),
               ),
             ),
@@ -125,8 +130,9 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 }
 
 class _MemberTile extends StatelessWidget {
-  const _MemberTile({required this.member});
+  const _MemberTile({required this.member, this.roomName});
   final Member member;
+  final String? roomName;
 
   @override
   Widget build(BuildContext context) {
@@ -134,19 +140,28 @@ class _MemberTile extends StatelessWidget {
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        isThreeLine: roomName != null,
         leading: CircleAvatar(
           backgroundColor: AppTheme.primarySoft,
           child: Text('${member.serviceNumber}',
               style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.primary)),
         ),
         title: Text(member.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-        subtitle: Text(
-          member.debtLabel,
-          style: TextStyle(
-            fontSize: 15,
-            color: delinquent ? Colors.red[700] : Colors.green[700],
-            fontWeight: FontWeight.w600,
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (roomName != null)
+              Text(roomName!,
+                  style: TextStyle(fontSize: 13.5, color: Colors.grey[700], fontWeight: FontWeight.w500)),
+            Text(
+              member.debtLabel,
+              style: TextStyle(
+                fontSize: 15,
+                color: delinquent ? Colors.red[700] : Colors.green[700],
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).push(
@@ -157,7 +172,7 @@ class _MemberTile extends StatelessWidget {
   }
 }
 
-/// Vecinos archivados (inactivos) por el tesorero, con opción de reactivarlos.
+/// Residentes dados de baja (inactivos), con opción de reactivarlos.
 class ArchivedMembersScreen extends ConsumerWidget {
   const ArchivedMembersScreen({super.key});
 
@@ -184,13 +199,13 @@ class ArchivedMembersScreen extends ConsumerWidget {
         .toList()
       ..sort((a, b) => a.serviceNumber.compareTo(b.serviceNumber));
     return Scaffold(
-      appBar: AppBar(title: const Text('Vecinos archivados')),
+      appBar: AppBar(title: const Text('Residentes dados de baja')),
       body: archived.isEmpty
           ? RefreshIndicator(
               onRefresh: () async => ref.invalidate(membersProvider),
               child: ListView(children: [
                 const SizedBox(height: 160),
-                Center(child: Text('No hay vecinos archivados.', style: TextStyle(color: Colors.grey[600]))),
+                Center(child: Text('No hay residentes dados de baja.', style: TextStyle(color: Colors.grey[600]))),
               ]),
             )
           : RefreshIndicator(
@@ -210,7 +225,7 @@ class ArchivedMembersScreen extends ConsumerWidget {
                             style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.grey)),
                       ),
                       title: Text(m.name),
-                      subtitle: Text(m.address ?? 'Archivado'),
+                      subtitle: Text(m.address ?? 'Dado de baja'),
                       trailing: TextButton.icon(
                         onPressed: () => _reactivate(context, ref, m),
                         icon: const Icon(Icons.unarchive_outlined, size: 18),

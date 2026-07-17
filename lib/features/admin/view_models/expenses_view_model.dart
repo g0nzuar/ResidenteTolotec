@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ids.dart';
-import '../../../models/enums.dart';
 import '../../../models/expense.dart';
 import '../../../providers/data_providers.dart';
 import '../../../providers/repository_providers.dart';
@@ -17,7 +16,7 @@ class AddExpense {
 
   /// Devuelve `true` si se guardó; `false` si los datos no son válidos.
   Future<bool> call({
-    required ExpenseCategory category,
+    required String category,
     required String description,
     required String rawAmount,
   }) async {

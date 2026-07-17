@@ -4,15 +4,21 @@ import '../models/announcement.dart';
 import '../models/anomaly_report.dart';
 import '../models/app_notification.dart';
 import '../models/app_user.dart';
+import '../models/bug_report.dart';
+import '../models/catalog_entry.dart';
 import '../models/committee.dart';
+import '../models/contract.dart';
 import '../models/enums.dart';
 import '../models/expense.dart';
+import '../models/failure_type.dart';
+import '../models/finance_summary.dart';
 import '../models/join_request.dart';
 import '../models/legal_document.dart';
 import '../models/meeting.dart';
 import '../models/member.dart';
 import '../models/payment.dart';
 import '../models/receipt.dart';
+import '../models/room.dart';
 import '../models/staff_profile.dart';
 import '../models/tariff_change.dart';
 import 'repository_providers.dart';
@@ -78,11 +84,31 @@ final memberReceiptsProvider =
   return ref.watch(receiptRepositoryProvider).byMember(memberId);
 });
 
-/// Historial de cambios de tarifa del comité activo (para la asamblea).
-final tariffHistoryProvider = FutureProvider.autoDispose<List<TariffChange>>((ref) async {
+/// Historial de cambios de CUOTA de un residente (para su ficha/estado de cuenta).
+final memberBillingHistoryProvider =
+    FutureProvider.autoDispose.family<List<TariffChange>, String>((ref, memberId) async {
+  return ref.watch(memberRepositoryProvider).billingHistory(memberId);
+});
+
+/// Imágenes del contrato de un residente (bucket privado `contracts`).
+final memberContractsProvider =
+    FutureProvider.autoDispose.family<List<Contract>, String>((ref, memberId) async {
+  return ref.watch(contractRepositoryProvider).byMember(memberId);
+});
+
+/// URL firmada y temporal para mostrar una imagen de contrato (por ruta de Storage).
+final contractSignedUrlProvider =
+    FutureProvider.autoDispose.family<String, String>((ref, storagePath) async {
+  return ref.watch(contractRepositoryProvider).signedUrl(storagePath);
+});
+
+/// Catálogo de HABITACIONES del inmueble activo (rentas). Lo administra el staff
+/// y sirve para asignar una habitación a cada residente. Como es lectura del
+/// mismo inmueble, también aplica para el residente (ve su habitación).
+final roomsProvider = FutureProvider.autoDispose<List<Room>>((ref) async {
   final committeeId = ref.watch(activeCommitteeIdProvider);
   if (committeeId == null) return const [];
-  return ref.watch(committeeRepositoryProvider).tariffHistory(committeeId);
+  return ref.watch(roomRepositoryProvider).byCommittee(committeeId);
 });
 
 /// Comités del tesorero en sesión (multi-tenant: puede tener varios).
@@ -92,9 +118,139 @@ final myCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) a
   return ref.watch(committeeRepositoryProvider).committeesForUser(user.id);
 });
 
+/// TODOS los residentes de TODOS los inmuebles del administrador, cada uno con
+/// su inmueble y el nombre de su habitación — alimenta el directorio global de
+/// residentes con sus filtros. Consulta los inmuebles en paralelo (cada lectura
+/// usa su caché offline).
+final allMyMembersProvider =
+    FutureProvider.autoDispose<List<(Member, Committee, String?)>>((ref) async {
+  final committees = await ref.watch(myCommitteesProvider.future);
+  final memberRepo = ref.watch(memberRepositoryProvider);
+  final roomRepo = ref.watch(roomRepositoryProvider);
+  final lists = await Future.wait(committees.map((c) => memberRepo.byCommittee(c.id)));
+  final roomLists = await Future.wait(committees.map((c) => roomRepo.byCommittee(c.id)));
+  final roomNames = {
+    for (final rooms in roomLists)
+      for (final r in rooms) r.id: r.name,
+  };
+  return [
+    for (var i = 0; i < committees.length; i++)
+      for (final m in lists[i]) (m, committees[i], roomNames[m.roomId]),
+  ];
+});
+
+/// Balance (ingresos − gastos) de un inmueble, para el resumen "Balance por
+/// inmueble" del reporte. Ingresos = pagos no anulados; gastos = gastos del inmueble.
+class CommitteeBalance {
+  const CommitteeBalance({required this.committee, required this.ingresos, required this.gastos});
+  final Committee committee;
+  final double ingresos;
+  final double gastos;
+  double get saldo => ingresos - gastos;
+}
+
+/// Balance de cada inmueble del administrador (resumen del reporte). Consulta los
+/// inmuebles en paralelo; con Supabase cada lectura usa su caché offline.
+final committeeBalancesProvider = FutureProvider.autoDispose<List<CommitteeBalance>>((ref) async {
+  final committees = await ref.watch(myCommitteesProvider.future);
+  final paymentRepo = ref.watch(paymentRepositoryProvider);
+  final expenseRepo = ref.watch(expenseRepositoryProvider);
+  return Future.wait(committees.map((c) async {
+    final payments = await paymentRepo.byCommittee(c.id);
+    final expenses = await expenseRepo.byCommittee(c.id);
+    final ingresos = payments.where((p) => !p.isCancelled).fold<double>(0, (s, p) => s + p.amount);
+    final gastos = expenses.fold<double>(0, (s, e) => s + e.amount);
+    return CommitteeBalance(committee: c, ingresos: ingresos, gastos: gastos);
+  }));
+});
+
+/// TODOS los pagos (no anulados) de TODOS los inmuebles del administrador, cada
+/// uno con su inmueble — alimenta el armador de reportes. Mismo patrón que
+/// [committeeBalancesProvider]: consulta los inmuebles en paralelo.
+final allMyPaymentsProvider = FutureProvider.autoDispose<List<(Payment, Committee)>>((ref) async {
+  final committees = await ref.watch(myCommitteesProvider.future);
+  final paymentRepo = ref.watch(paymentRepositoryProvider);
+  final lists = await Future.wait(committees.map((c) => paymentRepo.byCommittee(c.id)));
+  return [
+    for (var i = 0; i < committees.length; i++)
+      for (final p in lists[i])
+        if (!p.isCancelled) (p, committees[i]),
+  ];
+});
+
+/// TODOS los gastos de TODOS los inmuebles del administrador, cada uno con su
+/// inmueble — alimenta el armador de reportes.
+final allMyExpensesProvider = FutureProvider.autoDispose<List<(Expense, Committee)>>((ref) async {
+  final committees = await ref.watch(myCommitteesProvider.future);
+  final expenseRepo = ref.watch(expenseRepositoryProvider);
+  final lists = await Future.wait(committees.map((c) => expenseRepo.byCommittee(c.id)));
+  return [
+    for (var i = 0; i < committees.length; i++)
+      for (final e in lists[i]) (e, committees[i]),
+  ];
+});
+
+/// Catálogo de formas de pago, editable por el Superadmin (migración 069).
+/// Ordenado por `sortOrder`; incluye inactivas (la UI de registrar pago filtra
+/// a `isActive` para nuevos registros, pero necesita las inactivas para
+/// mostrar el label correcto de pagos históricos).
+final paymentMethodsProvider = FutureProvider.autoDispose<List<CatalogEntry>>((ref) {
+  return ref.watch(catalogRepositoryProvider).paymentMethods();
+});
+
+/// Catálogo de categorías de gasto, editable por el Superadmin.
+final expenseCategoriesProvider = FutureProvider.autoDispose<List<CatalogEntry>>((ref) {
+  return ref.watch(catalogRepositoryProvider).expenseCategories();
+});
+
+/// Catálogo de tipos de desperfecto sugeridos, editable por el Superadmin.
+final failureTypesProvider = FutureProvider.autoDispose<List<FailureType>>((ref) {
+  return ref.watch(failureTypeRepositoryProvider).all();
+});
+
+/// Todos los reportes de bug (solo Superadmin, el RLS lo garantiza).
+final allBugReportsProvider = FutureProvider.autoDispose<List<BugReport>>((ref) {
+  return ref.watch(bugReportRepositoryProvider).all();
+});
+
+/// Reportes de bug pendientes (badge del Superadmin en Estado).
+final pendingBugReportsCountProvider = Provider.autoDispose<int>((ref) {
+  return ref.watch(allBugReportsProvider).maybeWhen(
+        data: (reports) => reports.where((b) => !b.isAttended).length,
+        orElse: () => 0,
+      );
+});
+
+/// Resumen de recaudado/gastado del inmueble para el residente (transparencia
+/// opcional, `committee.shareFinances`). La pantalla solo lo pide/muestra
+/// cuando ese flag está activo; el backend además lo hace cumplir (RLS/RPC).
+final financeSummaryProvider =
+    FutureProvider.autoDispose.family<FinanceSummary, String>((ref, committeeId) {
+  return ref.watch(committeeRepositoryProvider).financeSummary(committeeId);
+});
+
 /// Todos los comités (auditoría global del super usuario).
 final allCommitteesProvider = FutureProvider.autoDispose<List<Committee>>((ref) async {
   return ref.watch(committeeRepositoryProvider).all();
+});
+
+/// Ocupación GLOBAL de habitaciones (panel del super usuario): (ocupadas,
+/// totales) sumando todos los inmuebles; null si aún no hay habitaciones.
+final globalOccupancyProvider = FutureProvider.autoDispose<(int, int)?>((ref) async {
+  final committees = await ref.watch(allCommitteesProvider.future);
+  final roomRepo = ref.watch(roomRepositoryProvider);
+  final memberRepo = ref.watch(memberRepositoryProvider);
+  final roomLists = await Future.wait(committees.map((c) => roomRepo.byCommittee(c.id)));
+  final total = roomLists.fold<int>(0, (s, l) => s + l.length);
+  if (total == 0) return null;
+  final roomIds = {for (final l in roomLists) for (final r in l) r.id};
+  final memberLists = await Future.wait(committees.map((c) => memberRepo.byCommittee(c.id)));
+  final occupied = <String>{
+    for (final l in memberLists)
+      for (final m in l)
+        if (m.roomId != null && roomIds.contains(m.roomId)) m.roomId!,
+  };
+  return (occupied.length, total);
 });
 
 /// Todos los pagos (auditoría global del super usuario).
@@ -105,6 +261,38 @@ final allPaymentsProvider = FutureProvider.autoDispose<List<Payment>>((ref) asyn
 /// Todas las cuentas (administración de perfiles del super usuario).
 final allUsersProvider = FutureProvider.autoDispose<List<AppUser>>((ref) async {
   return ref.watch(authRepositoryProvider).listAllUsers();
+});
+
+/// Número de residentes por inmueble (super usuario). Para el listado de admins.
+final memberCountsProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  return ref.watch(memberRepositoryProvider).memberCountsByCommittee();
+});
+
+/// Número de auxiliares (`committee_roles.role='vocal'`) por inmueble (super
+/// usuario). Mismo patrón que [memberCountsProvider], para el desglose por rol.
+final staffCountsProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
+  return ref.watch(authRepositoryProvider).staffCountsByCommittee();
+});
+
+/// TODOS los residentes de TODOS los inmuebles del sistema (super usuario),
+/// cada uno con su inmueble — para el directorio global "Residentes" de
+/// Global. Mismo patrón fan-out que [allMyMembersProvider], partiendo de
+/// [allCommitteesProvider] (todos los comités, no solo los del admin).
+final allMembersGlobalProvider =
+    FutureProvider.autoDispose<List<(Member, Committee, String?)>>((ref) async {
+  final committees = await ref.watch(allCommitteesProvider.future);
+  final memberRepo = ref.watch(memberRepositoryProvider);
+  final roomRepo = ref.watch(roomRepositoryProvider);
+  final lists = await Future.wait(committees.map((c) => memberRepo.byCommittee(c.id)));
+  final roomLists = await Future.wait(committees.map((c) => roomRepo.byCommittee(c.id)));
+  final roomNames = {
+    for (final rooms in roomLists)
+      for (final r in rooms) r.id: r.name,
+  };
+  return [
+    for (var i = 0; i < committees.length; i++)
+      for (final m in lists[i]) (m, committees[i], roomNames[m.roomId]),
+  ];
 });
 
 /// Cuentas con INE pendiente de revisión (badge del super usuario).

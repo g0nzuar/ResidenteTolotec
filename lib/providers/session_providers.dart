@@ -16,8 +16,13 @@ class SessionNotifier extends Notifier<AppUser?> {
 
   /// Carga la sesión existente al arrancar (splash). En modo mock devuelve el
   /// tesorero de ejemplo, por lo que la app abre directo en su dashboard.
+  /// Nunca lanza: un error aquí dejaría el splash colgado para siempre.
   Future<void> restore() async {
-    state = await ref.read(authRepositoryProvider).currentUser();
+    try {
+      state = await ref.read(authRepositoryProvider).currentUser();
+    } catch (_) {
+      state = null;
+    }
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -112,6 +117,15 @@ class SessionNotifier extends Notifier<AppUser?> {
     state = updated.copyWith(activeCommitteeId: u.activeCommitteeId ?? updated.activeCommitteeId);
   }
 
+  /// Fija los días de anticipación de los recordatorios de vencimiento (global
+  /// del administrador; `users.reminder_days_before`) y actualiza la sesión.
+  Future<void> setReminderDays(int days) async {
+    final u = state;
+    if (u == null) return;
+    final updated = await ref.read(authRepositoryProvider).updateReminderDays(userId: u.id, days: days);
+    state = updated.copyWith(activeCommitteeId: u.activeCommitteeId ?? updated.activeCommitteeId);
+  }
+
   /// Cambia el comité activo (multi-tenant: el tesorero puede tener varios) y lo
   /// persiste para que sobreviva al reinicio (no volver al onboarding).
   Future<void> setActiveCommittee(String committeeId) async {
@@ -145,12 +159,18 @@ class SessionNotifier extends Notifier<AppUser?> {
     ref.read(previewingProvider.notifier).state = true;
   }
 
-  /// Vuelve a la identidad real de super usuario.
+  /// Vuelve a la identidad real de super usuario. Conserva el inmueble activo
+  /// elegido durante la vista previa (es la MISMA cuenta): si el super creó o
+  /// cambió de inmueble mientras auditaba como Administrador, no debe perderse
+  /// al volver — de lo contrario el siguiente preview cae de nuevo al onboarding.
   void exitPreview() {
     final real = _realIdentity;
     if (real == null) return;
+    final current = state;
     _realIdentity = null;
-    state = real;
+    state = real.copyWith(
+      activeCommitteeId: current?.activeCommitteeId ?? real.activeCommitteeId,
+    );
     ref.read(previewingProvider.notifier).state = false;
   }
 }

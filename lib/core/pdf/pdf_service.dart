@@ -6,9 +6,9 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../app_info.dart';
+import '../committee_vocab.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/app_notification.dart';
-import '../../models/expense.dart';
 import '../../models/meeting.dart';
 import '../../models/member.dart';
 import '../../models/my_data_export.dart';
@@ -33,6 +33,44 @@ abstract class PdfService {
     return _cachedTheme = pw.ThemeData.withFont(base: regular, bold: bold);
   }
 
+  // Logo del ajolote (assets/branding/inquilino_tolotec.png), cacheado igual que la fuente.
+  static pw.MemoryImage? _cachedLogo;
+  static Future<pw.MemoryImage> _logo() async {
+    if (_cachedLogo != null) return _cachedLogo!;
+    final data = await rootBundle.load(AppInfo.logoAsset);
+    return _cachedLogo = pw.MemoryImage(data.buffer.asUint8List());
+  }
+
+  /// Encabezado centrado (documentos A5: recibo, ficha de acceso, anomalía).
+  static pw.Widget _brandHeaderCentered(pw.MemoryImage logo, String subtitle) => pw.Center(
+        child: pw.Column(
+          children: [
+            pw.Image(logo, width: 40, height: 40),
+            pw.SizedBox(height: 6),
+            pw.Text(AppInfo.name,
+                style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _primary)),
+            pw.Text(subtitle, style: const pw.TextStyle(fontSize: 11, color: _softGrey, letterSpacing: 1.5)),
+          ],
+        ),
+      );
+
+  /// Encabezado alineado a la izquierda (documentos A4: reportes).
+  static pw.Widget _brandHeaderRow(pw.MemoryImage logo, String subtitle) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              pw.Image(logo, width: 24, height: 24),
+              pw.SizedBox(width: 8),
+              pw.Text(AppInfo.name,
+                  style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
+            ],
+          ),
+          pw.Text(subtitle, style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+        ],
+      );
+
   /// Construye el PDF de un recibo de pago.
   static Future<Uint8List> buildReceipt({
     required Receipt receipt,
@@ -44,8 +82,9 @@ abstract class PdfService {
     bool committeeVerified = true,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     final fecha = receipt.generatedAt ?? DateTime.now();
-    final periodo = period ?? receipt.description ?? 'Cuota de agua';
+    final periodo = period ?? receipt.description ?? 'Cuota de renta';
 
     doc.addPage(
       pw.Page(
@@ -61,16 +100,7 @@ abstract class PdfService {
             children: [
               pw.Container(height: 6, color: _primary),
               pw.SizedBox(height: 16),
-              pw.Center(
-                child: pw.Column(
-                  children: [
-                    pw.Text(AppInfo.name,
-                        style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _primary)),
-                    pw.Text('RECIBO DE PAGO',
-                        style: const pw.TextStyle(fontSize: 11, color: _softGrey, letterSpacing: 1.5)),
-                  ],
-                ),
-              ),
+              _brandHeaderCentered(logo, 'RECIBO DE PAGO'),
               pw.SizedBox(height: 16),
               if (!committeeVerified) ...[
                 pw.Container(
@@ -82,17 +112,17 @@ abstract class PdfService {
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Text(
-                    'Comité aún no verificado por El Agua. Confirma con tu comité de '
-                    'agua local antes de entregar cualquier monto o información.',
+                    'Inmueble aún no verificado por ${AppInfo.name}. Confirma con tu '
+                    'administrador antes de entregar cualquier monto o información.',
                     style: pw.TextStyle(fontSize: 10, color: PdfColors.red900, fontWeight: pw.FontWeight.bold),
                   ),
                 ),
                 pw.SizedBox(height: 12),
               ],
-              _row('Comité', committeeName),
+              _row('Inmueble', committeeName),
               pw.Divider(color: PdfColors.grey300),
-              _row('Vecino', member.name),
-              _row('Toma', '#${member.serviceNumber}'),
+              _row('Residente', member.name),
+              _row('No.', '#${member.serviceNumber}'),
               pw.Divider(color: PdfColors.grey300),
               _row('Periodo', periodo),
               _row('Monto', '\$${amount.toStringAsFixed(2)}', emphasize: true),
@@ -119,29 +149,45 @@ abstract class PdfService {
     return doc.save();
   }
 
-  /// Construye el PDF del reporte para la asamblea.
-  static Future<Uint8List> buildReport({
-    required String committeeName,
+  /// Construye el PDF del reporte armado a la medida (armador de reportes del
+  /// administrador): pagos, gastos y residentes con adeudo ya filtrados por el
+  /// llamador. [propertyLabel] se muestra en el detalle de pago/gasto solo
+  /// cuando el reporte abarca más de un inmueble.
+  static Future<Uint8List> buildCustomReport({
+    required String scopeLabel,
     required String periodLabel,
-    required double ingresos,
-    required double gastos,
-    required int morosos,
-    required int totalVecinos,
-    required List<Expense> expenses,
+    required CommitteeVocab vocab,
+    required bool multiCommittee,
+    required int totalMembers,
+    required int debtorsCount,
+    required List<
+            ({
+              DateTime date,
+              String resident,
+              String property,
+              String concept,
+              String method,
+              bool oneOff,
+            })>
+        payments,
+    required List<({DateTime date, String property, String category, String description, double amount})>
+        expenses,
+    required List<({String resident, String property, String debtLabel})> debtors,
+    required double totalPayments,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
+    final ingresos = totalPayments;
+    final gastos = expenses.fold<double>(0, (s, e) => s + e.amount);
     final saldo = ingresos - gastos;
 
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (context) => [
-          pw.Text(AppInfo.name,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
-          pw.Text('Reporte para la asamblea',
-              style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          _brandHeaderRow(logo, 'Reporte a la medida'),
           pw.SizedBox(height: 4),
-          pw.Text('$committeeName · $periodLabel'),
+          pw.Text('$scopeLabel · $periodLabel'),
           pw.SizedBox(height: 20),
           pw.Container(
             width: double.infinity,
@@ -150,38 +196,90 @@ abstract class PdfService {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('Saldo disponible', style: const pw.TextStyle(color: PdfColors.white, fontSize: 12)),
+                pw.Text('Saldo', style: const pw.TextStyle(color: PdfColors.white, fontSize: 12)),
                 pw.Text('\$${saldo.toStringAsFixed(2)}',
                     style: pw.TextStyle(color: PdfColors.white, fontSize: 26, fontWeight: pw.FontWeight.bold)),
               ],
             ),
           ),
           pw.SizedBox(height: 16),
-          _row('Ingresos (pagos)', '\$${ingresos.toStringAsFixed(2)}'),
-          _row('Gastos del comité', '- \$${gastos.toStringAsFixed(2)}'),
-          _row('Vecinos morosos', '$morosos de $totalVecinos'),
+          _row('${vocab.fee} cobrada', '\$${ingresos.toStringAsFixed(2)}'),
+          _row('Gastos', '- \$${gastos.toStringAsFixed(2)}'),
+          _row('Residentes con adeudo', '$debtorsCount de $totalMembers'),
           pw.SizedBox(height: 20),
-          pw.Text('Detalle de gastos', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+          pw.Text('Pagos (${payments.length})', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 8),
-          if (expenses.isEmpty)
-            pw.Text('Sin gastos registrados.', style: const pw.TextStyle(color: _softGrey))
+          if (payments.isEmpty)
+            pw.Text('Sin pagos en este filtro.', style: const pw.TextStyle(color: _softGrey))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Fecha', 'Categoría', 'Descripción', 'Monto'],
+              headers: [
+                'Fecha',
+                'Residente',
+                if (multiCommittee) 'Inmueble',
+                'Concepto',
+                'Forma',
+              ],
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: _primary),
               cellAlignment: pw.Alignment.centerLeft,
-              cellStyle: const pw.TextStyle(fontSize: 10),
+              cellStyle: const pw.TextStyle(fontSize: 9),
+              data: [
+                for (final p in payments)
+                  [
+                    '${p.date.day}/${p.date.month}/${p.date.year}',
+                    p.resident,
+                    if (multiCommittee) p.property,
+                    p.oneOff ? '${p.concept} (único)' : p.concept,
+                    p.method,
+                  ],
+              ],
+            ),
+          pw.SizedBox(height: 20),
+          pw.Text('Gastos (${expenses.length})', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 8),
+          if (expenses.isEmpty)
+            pw.Text('Sin gastos en este filtro.', style: const pw.TextStyle(color: _softGrey))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: [
+                'Fecha',
+                if (multiCommittee) 'Inmueble',
+                'Categoría',
+                'Descripción',
+                'Monto',
+              ],
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: _primary),
+              cellAlignment: pw.Alignment.centerLeft,
+              cellStyle: const pw.TextStyle(fontSize: 9),
               data: [
                 for (final e in expenses)
                   [
-                    '${e.expenseDate.day}/${e.expenseDate.month}/${e.expenseDate.year}',
-                    e.category.label,
+                    '${e.date.day}/${e.date.month}/${e.date.year}',
+                    if (multiCommittee) e.property,
+                    e.category,
                     e.description,
                     '\$${e.amount.toStringAsFixed(2)}',
                   ],
               ],
             ),
+          if (debtors.isNotEmpty) ...[
+            pw.SizedBox(height: 20),
+            pw.Text('Residentes con adeudo (${debtors.length})',
+                style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 8),
+            pw.TableHelper.fromTextArray(
+              headers: ['Residente', if (multiCommittee) 'Inmueble', 'Adeudo'],
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: _primary),
+              cellAlignment: pw.Alignment.centerLeft,
+              cellStyle: const pw.TextStyle(fontSize: 9),
+              data: [
+                for (final d in debtors) [d.resident, if (multiCommittee) d.property, d.debtLabel],
+              ],
+            ),
+          ],
           pw.SizedBox(height: 24),
           pw.Divider(color: PdfColors.grey300),
           pw.Center(
@@ -203,6 +301,7 @@ abstract class PdfService {
     String? phone,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a5,
@@ -217,17 +316,10 @@ abstract class PdfService {
             children: [
               pw.Container(height: 6, color: _primary),
               pw.SizedBox(height: 16),
-              pw.Center(
-                child: pw.Column(children: [
-                  pw.Text(AppInfo.name,
-                      style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _primary)),
-                  pw.Text('FICHA DE ACCESO',
-                      style: const pw.TextStyle(fontSize: 11, color: _softGrey, letterSpacing: 1.5)),
-                ]),
-              ),
+              _brandHeaderCentered(logo, 'FICHA DE ACCESO'),
               pw.SizedBox(height: 24),
-              _row('Vecino', name),
-              _row('Comité', committeeName),
+              _row('Residente', name),
+              _row('Inmueble', committeeName),
               pw.Divider(color: PdfColors.grey300),
               _row('Correo (usuario)', email),
               if (tempPassword != null) _row('Contraseña temporal', tempPassword, emphasize: true),
@@ -261,6 +353,7 @@ abstract class PdfService {
     required String committeeName,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     final fecha = anomaly.createdAt ?? DateTime.now();
     doc.addPage(
       pw.Page(
@@ -276,17 +369,10 @@ abstract class PdfService {
             children: [
               pw.Container(height: 6, color: _primary),
               pw.SizedBox(height: 16),
-              pw.Center(
-                child: pw.Column(children: [
-                  pw.Text(AppInfo.name,
-                      style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _primary)),
-                  pw.Text('REPORTE DE ANOMALÍA',
-                      style: const pw.TextStyle(fontSize: 11, color: _softGrey, letterSpacing: 1.5)),
-                ]),
-              ),
+              _brandHeaderCentered(logo, 'REPORTE DE ANOMALÍA'),
               pw.SizedBox(height: 24),
               _row('Reporte', '#${_shortRef(anomaly.id)}'),
-              _row('Comité', committeeName),
+              _row('Inmueble', committeeName),
               pw.Divider(color: PdfColors.grey300),
               _row('Tipo de falla', anomaly.failureType, emphasize: true),
               _row('Reporta', anomaly.reporterName),
@@ -322,6 +408,7 @@ abstract class PdfService {
     required List<NotificationReceipt> reads,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     final vistos = reads.where((r) => r.isRead).length;
     String fecha(DateTime? d) => d == null
         ? '—'
@@ -331,9 +418,7 @@ abstract class PdfService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (context) => [
-          pw.Text(AppInfo.name,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
-          pw.Text('Quién vio el aviso', style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          _brandHeaderRow(logo, 'Quién vio el aviso'),
           pw.SizedBox(height: 4),
           pw.Text('$committeeName · $announcementTitle'),
           pw.SizedBox(height: 12),
@@ -345,10 +430,10 @@ abstract class PdfService {
           ),
           pw.SizedBox(height: 16),
           if (reads.isEmpty)
-            pw.Text('Aún no hay vecinos con cuenta para este aviso.', style: const pw.TextStyle(color: _softGrey))
+            pw.Text('Aún no hay residentes con cuenta para este aviso.', style: const pw.TextStyle(color: _softGrey))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Vecino', 'Estado', 'Fecha'],
+              headers: ['Residente', 'Estado', 'Fecha'],
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: _primary),
               cellAlignment: pw.Alignment.centerLeft,
@@ -377,6 +462,7 @@ abstract class PdfService {
     required int totalMembers,
   }) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     final d = meeting.scheduledAt;
     final fecha =
         '${d.day}/${d.month}/${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -385,9 +471,7 @@ abstract class PdfService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (context) => [
-          pw.Text(AppInfo.name,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
-          pw.Text('Reporte de asistencia', style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          _brandHeaderRow(logo, 'Reporte de asistencia'),
           pw.SizedBox(height: 4),
           pw.Text(committeeName),
           pw.SizedBox(height: 12),
@@ -406,7 +490,7 @@ abstract class PdfService {
             pw.Text('No se registró asistencia.', style: const pw.TextStyle(color: _softGrey))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['#', 'Vecino que asistió'],
+              headers: ['#', 'Residente que asistió'],
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: _primary),
               cellAlignment: pw.Alignment.centerLeft,
@@ -439,10 +523,12 @@ abstract class PdfService {
 
   /// PDF con los **datos personales del titular** (derecho de acceso ARCO).
   /// Incluye perfil, membresías del padrón, pagos, recibos y consentimientos.
-  static Future<Uint8List> buildDataExport(MyDataExport data) async {
+  static Future<Uint8List> buildDataExport(MyDataExport data, {Map<String, String>? methodLabels}) async {
     final doc = pw.Document(theme: await _theme());
+    final logo = await _logo();
     String d(DateTime? x) => x == null ? '—' : '${x.day}/${x.month}/${x.year}';
-    const methodLabel = {'cash': 'Efectivo', 'transfer': 'Transferencia', 'check': 'Cheque'};
+    // Fallback por si el catálogo (editable por el Superadmin) no llegó a tiempo.
+    final methodLabel = {'cash': 'Efectivo', 'transfer': 'Transferencia', 'check': 'Cheque', ...?methodLabels};
     const statusLabel = {'active': 'Activo', 'inactive': 'Inactivo', 'delinquent': 'Moroso'};
     const docLabel = {'terms': 'Términos', 'privacy': 'Privacidad', 'contract': 'Deslinde'};
     final p = data.profile;
@@ -466,10 +552,7 @@ abstract class PdfService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (context) => [
-          pw.Text(AppInfo.name,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: _primary)),
-          pw.Text('Mis datos personales',
-              style: const pw.TextStyle(fontSize: 14, color: _softGrey)),
+          _brandHeaderRow(logo, 'Mis datos personales'),
           pw.SizedBox(height: 4),
           pw.Text('Generado el ${d(data.generatedAt)}'),
           section('Datos de la cuenta'),
@@ -479,13 +562,13 @@ abstract class PdfService {
           _row('Rol', p.isSuperUser ? 'Super usuario' : p.roleDefault.label),
           section('Mis fichas en el padrón'),
           table(
-            ['Comité', 'Dirección', 'Estado'],
+            ['Inmueble', 'Dirección', 'Estado'],
             [for (final m in data.memberships) [m.committeeName, m.address, statusLabel[m.status] ?? m.status]],
-            'Sin fichas en ningún comité.',
+            'Sin fichas en ningún inmueble.',
           ),
           section('Mis pagos'),
           table(
-            ['Comité', 'Fecha', 'Periodo', 'Monto', 'Método', 'Estado'],
+            ['Inmueble', 'Fecha', 'Periodo', 'Monto', 'Método', 'Estado'],
             [
               for (final x in data.payments)
                 [
@@ -501,7 +584,7 @@ abstract class PdfService {
           ),
           section('Mis recibos'),
           table(
-            ['Comité', 'Fecha', 'Descripción', 'Acuse'],
+            ['Inmueble', 'Fecha', 'Descripción', 'Acuse'],
             [
               for (final r in data.receipts)
                 [r.committeeName, d(r.date), r.description, r.acknowledged ? 'Sí' : 'No'],

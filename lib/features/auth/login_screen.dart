@@ -69,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 16),
             Text('Bienvenido de nuevo', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 4),
-            Text('Entra para administrar tu comité',
+            Text('Entra para administrar tus inmuebles',
                 style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 28),
             const _Label('Correo'),

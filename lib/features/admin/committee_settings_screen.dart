@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/phone_field.dart';
 import '../../core/widgets/verification.dart';
+import '../../models/enums.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
@@ -31,6 +32,8 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
   final _emergency = TextEditingController();
   String? _state;
   String _emergencyDial = kDefaultDialCode;
+  PropertyKind _propertyKind = PropertyKind.rental;
+  bool _shareFinances = false;
   bool _loaded = false;
   bool _saving = false;
 
@@ -70,13 +73,15 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
             locality: _locality.text.trim(),
             bankAccount: _bank.text.trim(),
             emergencyContact: emergency,
+            propertyKind: _propertyKind,
+            shareFinances: _propertyKind == PropertyKind.residential && _shareFinances,
           ),
         );
     ref.invalidate(activeCommitteeProvider);
     ref.invalidate(myCommitteesProvider);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Datos del comité guardados')),
+      const SnackBar(content: Text('Datos del inmueble guardados')),
     );
     Navigator.of(context).pop();
   }
@@ -92,23 +97,50 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
       _locality.text = committee.locality ?? '';
       _bank.text = committee.bankAccount ?? '';
       _emergency.text = _localFrom(committee.emergencyContact);
+      _propertyKind = committee.propertyKind;
+      _shareFinances = committee.shareFinances;
       _loaded = true;
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Datos del comité')),
+      appBar: AppBar(title: const Text('Datos del inmueble')),
       body: committee == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 if (committee.isVerified)
-                  const Align(alignment: Alignment.centerLeft, child: VerifiedChip(label: 'Comité verificado'))
+                  const Align(alignment: Alignment.centerLeft, child: VerifiedChip(label: 'Inmueble verificado'))
                 else
                   const UnverifiedBanner(text: kUnverifiedCommitteeText),
                 const SizedBox(height: 12),
-                _Label('Nombre del comité'),
-                TextField(controller: _name, decoration: const InputDecoration(hintText: 'Ej. Comité La Esperanza')),
+                _Label('Nombre del inmueble'),
+                TextField(controller: _name, decoration: const InputDecoration(hintText: 'Ej. Departamentos Reforma')),
+                const SizedBox(height: 16),
+                _Label('Tipo de inmueble'),
+                SegmentedButton<PropertyKind>(
+                  segments: const [
+                    ButtonSegment(
+                        value: PropertyKind.rental, label: Text('Renta'), icon: Icon(Icons.key_outlined)),
+                    ButtonSegment(
+                        value: PropertyKind.residential,
+                        label: Text('Residencial'),
+                        icon: Icon(Icons.apartment_outlined)),
+                  ],
+                  selected: {_propertyKind},
+                  onSelectionChanged: (s) => setState(() => _propertyKind = s.first),
+                ),
+                if (_propertyKind == PropertyKind.residential) ...[
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Compartir resumen de gastos con los vecinos'),
+                    subtitle: const Text(
+                        'Los vecinos verán cuánto se recaudó y en qué se gastó su cuota, sin ver pagos de otros vecinos.'),
+                    value: _shareFinances,
+                    onChanged: (v) => setState(() => _shareFinances = v),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _Label('Estado'),
                 DropdownButtonFormField<String>(
@@ -131,7 +163,7 @@ class _CommitteeSettingsScreenState extends ConsumerState<CommitteeSettingsScree
                 _Label('Cuenta para transferencias (informativa)'),
                 TextField(controller: _bank, decoration: const InputDecoration(hintText: 'CLABE o número de cuenta')),
                 const SizedBox(height: 16),
-                _Label('Contacto de emergencia (teléfono del fontanero / responsable)'),
+                _Label('Contacto de emergencia (teléfono del responsable)'),
                 PhoneField(
                   controller: _emergency,
                   dialCode: _emergencyDial,

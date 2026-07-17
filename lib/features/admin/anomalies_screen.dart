@@ -20,7 +20,7 @@ class AnomaliesScreen extends ConsumerWidget {
     final anomaliesAsync = ref.watch(committeeAnomaliesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Anomalías reportadas')),
+      appBar: AppBar(title: const Text('Desperfectos reportados')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(committeeAnomaliesProvider),
         child: anomaliesAsync.when(
@@ -30,7 +30,7 @@ class AnomaliesScreen extends ConsumerWidget {
               ? ListView(children: [
                   const SizedBox(height: 160),
                   Center(
-                    child: Text('Sin anomalías reportadas.',
+                    child: Text('Sin desperfectos reportados.',
                         textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
                   ),
                 ])
@@ -55,12 +55,12 @@ class AnomaliesBadgeButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingAnomaliesCountProvider);
     return IconButton(
-      tooltip: 'Anomalías reportadas',
+      tooltip: 'Desperfectos reportados',
       icon: Badge(
         isLabelVisible: pending > 0,
         backgroundColor: Colors.red,
         label: Text('$pending'),
-        child: const Icon(Icons.report_problem_outlined),
+        child: const Icon(Icons.build_outlined),
       ),
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const AnomaliesScreen()),
@@ -123,7 +123,7 @@ class AnomalyDetailScreen extends ConsumerWidget {
     final committee = ref.watch(activeCommitteeProvider).valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Anomalía')),
+      appBar: AppBar(title: const Text('Desperfecto')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

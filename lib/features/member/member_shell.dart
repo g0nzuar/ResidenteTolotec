@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/committee_vocab.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/verification.dart';
 import '../../models/announcement.dart';
+import '../../models/enums.dart';
 import '../../models/meeting.dart';
 import '../../models/member.dart';
 import '../../models/receipt.dart';
+import '../../models/room.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/realtime_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
 import '../admin/announcements_screen.dart';
+import '../admin/member_contract_screen.dart';
 import '../admin/notifications_screen.dart';
+import '../common/read_only_banner.dart';
 import '../common/role_profile_screen.dart';
-import 'committee_discovery_screen.dart';
 import 'committee_profile_screen.dart';
 import 'report_anomaly_screen.dart';
 
@@ -31,6 +35,7 @@ class MemberShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeWatcherProvider); // escucha en vivo (Realtime)
     final index = ref.watch(memberShellTabProvider);
+    final frozen = ref.watch(activeCommitteeProvider).valueOrNull?.frozen ?? false;
     final bodies = <Widget>[
       const _MemberHome(),
       const _MyPaymentsTab(),
@@ -39,7 +44,15 @@ class MemberShell extends ConsumerWidget {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: index, children: bodies),
+      body: Column(
+        children: [
+          if (frozen)
+            const ReadOnlyBanner(
+              message: 'Tu inmueble está en solo lectura por ahora. Puedes consultar tu información.',
+            ),
+          Expanded(child: IndexedStack(index: index, children: bodies)),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => ref.read(memberShellTabProvider.notifier).state = i,
@@ -111,18 +124,34 @@ class _MemberHome extends ConsumerWidget {
             );
           }),
           const SizedBox(height: 16),
+          if (member != null) ...[
+            _RentaCard(member: member, vocab: CommitteeVocab.forKind(committee?.propertyKind ?? PropertyKind.rental)),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
+                title: const Text('Mi contrato'),
+                subtitle: const Text('Ver las fotos de tu contrato firmado'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => MemberContractScreen(member: member, readOnly: true)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (committee != null) ...[
             if (!committee.isVerified) const UnverifiedBanner(text: kUnverifiedCommitteeText),
             Card(
               child: ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: AppTheme.primarySoft,
-                  child: Icon(Icons.water_drop_outlined, color: AppTheme.primary),
+                  child: Icon(Icons.apartment, color: AppTheme.primary),
                 ),
                 title: Text(committee.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(committee.isVerified
-                    ? 'Comité verificado · ver responsables'
-                    : 'Comité sin verificar · ver responsables'),
+                    ? 'Inmueble verificado · ver responsables'
+                    : 'Inmueble sin verificar · ver responsables'),
                 trailing: Icon(
                   committee.isVerified ? Icons.verified : Icons.chevron_right,
                   color: committee.isVerified ? Colors.green.shade600 : null,
@@ -133,8 +162,12 @@ class _MemberHome extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
+            if (committee.shareFinances) ...[
+              _FinanceSummaryCard(committeeId: committee.id, vocab: CommitteeVocab.forKind(committee.propertyKind)),
+              const SizedBox(height: 8),
+            ],
           ],
-          // Cambiar de comité (un vecino puede tener propiedades en varios).
+          // Cambiar de inmueble (por si el residente tuviera cuenta en varios).
           Builder(builder: (context) {
             final mine = ref.watch(myMemberCommitteesProvider).valueOrNull ?? const [];
             if (mine.length < 2) return const SizedBox.shrink();
@@ -145,7 +178,7 @@ class _MemberHome extends ConsumerWidget {
                 initialValue: mine.any((c) => c.id == activeId) ? activeId : null,
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Comité activo',
+                  labelText: 'Inmueble activo',
                   prefixIcon: Icon(Icons.swap_horiz),
                   border: OutlineInputBorder(),
                 ),
@@ -160,25 +193,20 @@ class _MemberHome extends ConsumerWidget {
               ),
             );
           }),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CommitteeDiscoveryScreen()),
-            ),
-            icon: const Icon(Icons.travel_explore_outlined, color: AppTheme.primary),
-            label: const Text('Buscar y seguir comités'),
-          ),
-          const SizedBox(height: 12),
           if (member != null)
             OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ReportAnomalyScreen(member: member)),
-              ),
+              // Congelado (admin inhabilitado): solo lectura, sin nuevos reportes.
+              onPressed: (committee?.frozen ?? false)
+                  ? null
+                  : () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => ReportAnomalyScreen(member: member)),
+                      ),
               icon: const Icon(Icons.report_problem_outlined, color: AppTheme.danger),
-              label: const Text('Reportar anomalía'),
+              label: const Text('Reportar desperfecto'),
             ),
-          // 1) Avisos del comité (importantes fijados arriba, con badge).
+          // 1) Avisos del inmueble (importantes fijados arriba, con badge).
           const SizedBox(height: 20),
-          Text('Avisos del comité', style: theme.textTheme.titleMedium),
+          Text('Avisos del inmueble', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           if (avisos.isEmpty)
             Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
@@ -273,7 +301,7 @@ class _MemberHome extends ConsumerWidget {
                   error: (e, _) => Text('No se pudieron cargar tus reportes.',
                       style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
                   data: (reportes) => reportes.isEmpty
-                      ? Text('Aún no has reportado anomalías.',
+                      ? Text('Aún no has reportado desperfectos.',
                           style: TextStyle(color: theme.colorScheme.onSurfaceVariant))
                       : Column(
                           children: [
@@ -317,6 +345,159 @@ class _MemberHome extends ConsumerWidget {
           ],
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta "Mi renta": monto, periodicidad y próximo vencimiento del residente.
+/// Ver CLAUDE.md > Residente.
+class _RentaCard extends ConsumerWidget {
+  const _RentaCard({required this.member, required this.vocab});
+  final Member member;
+  final CommitteeVocab vocab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final rooms = ref.watch(roomsProvider).valueOrNull ?? const <Room>[];
+    final room = rooms.where((r) => r.id == member.roomId).firstOrNull;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.home_outlined, color: AppTheme.primary),
+                const SizedBox(width: 8),
+                Text('Mi ${vocab.feeLower}', style: theme.textTheme.titleMedium),
+              ],
+            ),
+            if (room != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.meeting_room_outlined, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Text('Habitación: ${room.name}',
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (member.hasBilling) ...[
+              Text(
+                '\$${member.billingAmount!.toStringAsFixed(0)} · ${member.billingFrequency!.label}',
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              if (member.nextDueDate != null) ...[
+                const SizedBox(height: 4),
+                Text('Próximo pago: ${formatDate(member.nextDueDate)}'),
+              ],
+              if (member.billingEndDate != null)
+                Text('Contrato hasta: ${formatDate(member.billingEndDate)}',
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+            ] else
+              Text('Tu administrador aún no registra tu ${vocab.feeLower}.',
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Resumen de transparencia (recaudado/gastado del inmueble): solo aparece
+/// cuando el administrador activó "Compartir resumen de gastos con los
+/// vecinos". Nunca muestra pagos individuales de otros residentes, solo el
+/// agregado y la lista de gastos. Ver CLAUDE.md > Transparencia financiera.
+class _FinanceSummaryCard extends ConsumerWidget {
+  const _FinanceSummaryCard({required this.committeeId, required this.vocab});
+  final String committeeId;
+  final CommitteeVocab vocab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final summaryAsync = ref.watch(financeSummaryProvider(committeeId));
+    final categoryLabels = {
+      for (final c in ref.watch(expenseCategoriesProvider).valueOrNull ?? const []) c.code: c.label,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.pie_chart_outline, color: AppTheme.primary),
+                const SizedBox(width: 8),
+                Text('Cómo se usa la ${vocab.feeLower}', style: theme.textTheme.titleMedium),
+              ],
+            ),
+            const SizedBox(height: 12),
+            summaryAsync.when(
+              loading: () => const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator())),
+              error: (_, _) => Text('No se pudo cargar el resumen.',
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              data: (summary) {
+                if (summary.expenses.isEmpty && summary.recaudado == 0) {
+                  return Text('Aún no hay movimientos que mostrar.',
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant));
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Recaudado',
+                                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13)),
+                              Text('\$${summary.recaudado.toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                      fontSize: 18, fontWeight: FontWeight.w700, color: Colors.green)),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Gastado',
+                                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13)),
+                              Text('\$${summary.gastado.toStringAsFixed(0)}',
+                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.red)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (summary.expenses.isNotEmpty) ...[
+                      const Divider(height: 24),
+                      Text('Gastos recientes', style: theme.textTheme.labelLarge),
+                      const SizedBox(height: 4),
+                      for (final e in summary.expenses.take(5))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Text(
+                            '${categoryLabels[e.category] ?? e.category}: ${e.description} · \$${e.amount.toStringAsFixed(0)} · '
+                            '${formatDate(e.expenseDate)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -453,7 +634,7 @@ class MemberReceiptScreen extends ConsumerWidget {
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                   ],
-                  Text('Vecino: ${member.name}'),
+                  Text('Residente: ${member.name}'),
                   const SizedBox(height: 4),
                   Text('Recibido el ${formatDateTime(receipt.sentAt ?? receipt.generatedAt)}',
                       style: TextStyle(color: Colors.grey[700])),
@@ -486,7 +667,7 @@ class MemberReceiptScreen extends ConsumerWidget {
                 ref.invalidate(memberReceiptsProvider(member.id));
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('¡Gracias! Se notificó al tesorero.')),
+                    const SnackBar(content: Text('¡Gracias! Se notificó a tu administrador.')),
                   );
                   Navigator.of(context).pop();
                 }

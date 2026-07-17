@@ -1,15 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/ids.dart';
 import '../../models/announcement.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/app_notification.dart';
+import '../../models/bug_report.dart';
+import '../../models/catalog_entry.dart';
 import '../../models/committee.dart';
+import '../../models/contract.dart';
+import '../../models/failure_type.dart';
+import '../../models/finance_summary.dart';
 import '../../models/enums.dart';
 import '../../models/expense.dart';
 import '../../models/member.dart';
 import '../../models/payment.dart';
 import '../../models/receipt.dart';
+import '../../models/room.dart';
 import '../../models/tariff_change.dart';
 import '../repositories/repositories.dart';
 
@@ -33,13 +41,23 @@ import '../repositories/repositories.dart';
 Map<String, dynamic> _insertable(Map<String, dynamic> json) =>
     Map<String, dynamic>.from(json)..removeWhere((_, v) => v == null);
 
+/// Formatea una fecha de calendario como 'YYYY-MM-DD' (columna Postgres `date`),
+/// sin zona horaria para no correrse un día en offsets negativos como México.
+String _dateStr(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 class SupabaseCommitteeRepository implements CommitteeRepository {
   SupabaseCommitteeRepository(this._client);
   final SupabaseClient _client;
 
   @override
   Future<List<Committee>> committeesForUser(String userId) async {
-    final rows = await _client.from('committees').select().eq('admin_id', userId);
+    // Oculta los inmuebles archivados (baja lógica).
+    final rows = await _client
+        .from('committees')
+        .select()
+        .eq('admin_id', userId)
+        .isFilter('archived_at', null);
     return rows.map(Committee.fromJson).toList();
   }
 
@@ -108,6 +126,38 @@ class SupabaseCommitteeRepository implements CommitteeRepository {
         .order('created_at', ascending: false);
     return rows.map(TariffChange.fromJson).toList();
   }
+
+  @override
+  Future<void> archive(String committeeId) async {
+    await _client
+        .from('committees')
+        .update({'archived_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('committee_id', committeeId);
+  }
+
+  @override
+  Future<void> delete(String committeeId) async {
+    await _client.from('committees').delete().eq('committee_id', committeeId);
+  }
+
+  @override
+  Future<FinanceSummary> financeSummary(String committeeId) async {
+    // Agregado (nunca pagos individuales de otros residentes): RPC security
+    // definer que valida membresía + `share_finances` internamente (migración
+    // 068). Si no aplica, devuelve recaudado = 0 sin filas de detalle.
+    final rows = await _client.rpc('committee_finance_summary', params: {'cid': committeeId}) as List;
+    final row = rows.isEmpty ? const <String, dynamic>{} : rows.first as Map<String, dynamic>;
+    // Los gastos sí se listan por fila: RLS (`expenses_member_select_if_shared`)
+    // los abre al residente solo cuando `share_finances = true`.
+    final expenseRows =
+        await _client.from('expenses').select().eq('committee_id', committeeId).order('expense_date', ascending: false);
+    return FinanceSummary(
+      recaudado: (row['recaudado'] as num?)?.toDouble() ?? 0,
+      expenses: expenseRows.map(Expense.fromJson).toList(),
+      desde: row['desde'] is String ? DateTime.tryParse(row['desde'] as String) : null,
+      hasta: row['hasta'] is String ? DateTime.tryParse(row['hasta'] as String) : null,
+    );
+  }
 }
 
 class SupabaseMemberRepository implements MemberRepository {
@@ -125,6 +175,19 @@ class SupabaseMemberRepository implements MemberRepository {
   }
 
   @override
+  Future<Map<String, int>> memberCountsByCommittee() async {
+    // Super usuario: el RLS le deja ver todo el padrón. Una sola consulta,
+    // agrupada en cliente (volumen pequeño).
+    final rows = await _client.from('committee_members').select('committee_id');
+    final counts = <String, int>{};
+    for (final r in rows as List) {
+      final cid = (r as Map<String, dynamic>)['committee_id'] as String?;
+      if (cid != null) counts[cid] = (counts[cid] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  @override
   Future<Member> add(Member member) async {
     final row = await _client.from('committee_members').insert(_insertable(member.toJson())).select().single();
     return Member.fromJson(row);
@@ -139,6 +202,197 @@ class SupabaseMemberRepository implements MemberRepository {
         .select()
         .single();
     return Member.fromJson(row);
+  }
+
+  @override
+  Future<Member> changeBilling({
+    required Member member,
+    required double newAmount,
+    required BillingFrequency frequency,
+    required DateTime nextDueDate,
+    DateTime? endDate,
+    required String byUserId,
+    String? reason,
+  }) async {
+    // Audit trail: primero el cambio en tariff_history (el trigger notifica al
+    // residente porque lleva member_id).
+    final change = TariffChange(
+      id: newId(),
+      committeeId: member.committeeId,
+      memberId: member.id,
+      oldAmount: member.billingAmount ?? 0,
+      newAmount: newAmount,
+      changedById: byUserId,
+      reason: reason,
+    );
+    await _client.from('tariff_history').insert(_insertable(change.toJson()));
+
+    // Update EXPLÍCITO (no _insertable): permite fijar billing_end_date a null.
+    final row = await _client
+        .from('committee_members')
+        .update({
+          'billing_amount': newAmount,
+          'billing_frequency': frequency.value,
+          'next_due_date': _dateStr(nextDueDate),
+          'billing_end_date': endDate == null ? null : _dateStr(endDate),
+        })
+        .eq('member_id', member.id)
+        .select()
+        .single();
+    return Member.fromJson(row);
+  }
+
+  @override
+  Future<List<TariffChange>> billingHistory(String memberId) async {
+    final rows = await _client
+        .from('tariff_history')
+        .select()
+        .eq('member_id', memberId)
+        .order('created_at', ascending: false);
+    return rows.map(TariffChange.fromJson).toList();
+  }
+
+  @override
+  Future<Member> assignRoom({required Member member, String? roomId}) async {
+    // Update EXPLÍCITO (no _insertable): permite fijar room_id a null (desasignar).
+    final row = await _client
+        .from('committee_members')
+        .update({'room_id': roomId})
+        .eq('member_id', member.id)
+        .select()
+        .single();
+    return Member.fromJson(row);
+  }
+}
+
+class SupabaseRoomRepository implements RoomRepository {
+  SupabaseRoomRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<List<Room>> byCommittee(String committeeId) async {
+    final rows = await _client
+        .from('rooms')
+        .select()
+        .eq('committee_id', committeeId)
+        .order('name', ascending: true);
+    return rows.map(Room.fromJson).toList();
+  }
+
+  @override
+  Future<Room> add(Room room) async {
+    final row = await _client.from('rooms').insert(_insertable(room.toJson())).select().single();
+    return Room.fromJson(row);
+  }
+
+  @override
+  Future<void> delete(String roomId) async {
+    // La FK `committee_members.room_id ... on delete set null` desasigna sola.
+    await _client.from('rooms').delete().eq('room_id', roomId);
+  }
+}
+
+class SupabaseCatalogRepository implements CatalogRepository {
+  SupabaseCatalogRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<List<CatalogEntry>> paymentMethods() async {
+    final rows = await _client.from('payment_methods').select().order('sort_order', ascending: true);
+    return rows.map(CatalogEntry.fromJson).toList();
+  }
+
+  @override
+  Future<List<CatalogEntry>> expenseCategories() async {
+    final rows = await _client.from('expense_categories').select().order('sort_order', ascending: true);
+    return rows.map(CatalogEntry.fromJson).toList();
+  }
+
+  @override
+  Future<CatalogEntry> upsertPaymentMethod(CatalogEntry entry) async {
+    final row = await _client.from('payment_methods').upsert(entry.toJson()).select().single();
+    return CatalogEntry.fromJson(row);
+  }
+
+  @override
+  Future<CatalogEntry> upsertExpenseCategory(CatalogEntry entry) async {
+    final row = await _client.from('expense_categories').upsert(entry.toJson()).select().single();
+    return CatalogEntry.fromJson(row);
+  }
+}
+
+class SupabaseFailureTypeRepository implements FailureTypeRepository {
+  SupabaseFailureTypeRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<List<FailureType>> all() async {
+    final rows = await _client.from('failure_types').select().order('sort_order', ascending: true);
+    return rows.map(FailureType.fromJson).toList();
+  }
+
+  @override
+  Future<FailureType> add(FailureType type) async {
+    final row = await _client.from('failure_types').insert(_insertable(type.toJson())).select().single();
+    return FailureType.fromJson(row);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _client.from('failure_types').delete().eq('id', id);
+  }
+}
+
+class SupabaseContractRepository implements ContractRepository {
+  SupabaseContractRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<List<Contract>> byMember(String memberId) async {
+    final rows = await _client
+        .from('contracts')
+        .select()
+        .eq('member_id', memberId)
+        .order('created_at', ascending: false);
+    return rows.map(Contract.fromJson).toList();
+  }
+
+  @override
+  Future<Contract> upload({
+    required String committeeId,
+    required String memberId,
+    required String uploadedById,
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    // Carpeta = member_id (lo exige el RLS del bucket privado `contracts`).
+    final path = '$memberId/${newId()}.$fileExt';
+    final contentType = fileExt == 'png' ? 'image/png' : 'image/jpeg';
+    await _client.storage.from('contracts').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(upsert: true, contentType: contentType),
+        );
+    final contract = Contract(
+      id: newId(),
+      committeeId: committeeId,
+      memberId: memberId,
+      storagePath: path,
+      uploadedById: uploadedById,
+    );
+    final row = await _client.from('contracts').insert(_insertable(contract.toJson())).select().single();
+    return Contract.fromJson(row);
+  }
+
+  @override
+  Future<String> signedUrl(String storagePath) =>
+      _client.storage.from('contracts').createSignedUrl(storagePath, 3600);
+
+  @override
+  Future<void> delete(Contract contract) async {
+    // Al borrar se limpia el objeto de Storage (mismo criterio que INE).
+    await _client.storage.from('contracts').remove([contract.storagePath]);
+    await _client.from('contracts').delete().eq('contract_id', contract.id);
   }
 }
 
@@ -355,7 +609,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
       final has = readAt.containsKey(uid);
       final name = (m['name'] as String?)?.trim();
       return NotificationReceipt(
-        name: (name != null && name.isNotEmpty) ? name : 'Vecino',
+        name: (name != null && name.isNotEmpty) ? name : 'Residente',
         isRead: has,
         readAt: has && readAt[uid] is String ? DateTime.tryParse(readAt[uid]!) : null,
       );
@@ -399,4 +653,50 @@ class SupabaseAnomalyRepository implements AnomalyRepository {
         .single();
     return AnomalyReport.fromJson(row);
   }
+}
+
+class SupabaseBugReportRepository implements BugReportRepository {
+  SupabaseBugReportRepository(this._client);
+  final SupabaseClient _client;
+
+  @override
+  Future<BugReport> report(BugReport report, {Uint8List? screenshot}) async {
+    String? path;
+    if (screenshot != null) {
+      // Carpeta = reporter_id, mismo patrón que el bucket 'ine'.
+      path = '${report.reporterId}/${newId()}.jpg';
+      await _client.storage.from('bug_reports').uploadBinary(
+            path,
+            screenshot,
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          );
+    }
+    final withPath = path == null ? report : BugReport.fromJson({...report.toJson(), 'screenshot_path': path});
+    final row = await _client.from('bug_reports').insert(_insertable(withPath.toJson())).select().single();
+    return BugReport.fromJson(row);
+  }
+
+  @override
+  Future<List<BugReport>> all() async {
+    // El RLS deja ver todos los reportes solo al Superadmin.
+    final rows = await _client
+        .from('bug_reports')
+        .select()
+        .order('status', ascending: true)
+        .order('created_at', ascending: false);
+    return rows.map(BugReport.fromJson).toList();
+  }
+
+  @override
+  Future<void> markAttended({required String bugReportId, required String byUserId}) async {
+    await _client.from('bug_reports').update({
+      'status': 'attended',
+      'attended_by_id': byUserId,
+      'attended_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('bug_report_id', bugReportId);
+  }
+
+  @override
+  Future<String> screenshotSignedUrl(String path) =>
+      _client.storage.from('bug_reports').createSignedUrl(path, 3600);
 }

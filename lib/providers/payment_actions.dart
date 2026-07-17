@@ -29,10 +29,12 @@ class RegisterPayment {
   Future<Receipt> call({
     required Member member,
     required double amount,
-    PaymentMethod method = PaymentMethod.cash,
+    String method = 'cash',
     String? monthCovered,
     String? description,
     String? details,
+    String? concept,
+    bool isOneOff = false,
   }) async {
     final user = ref.read(sessionProvider);
     if (user == null) throw StateError('No hay sesión activa');
@@ -48,6 +50,8 @@ class RegisterPayment {
       registeredById: user.id,
       method: method,
       notes: details,
+      concept: concept,
+      isOneOff: isOneOff,
       // syncedAt null: pendiente de sincronizar (offline-first).
     );
     await ref.read(paymentRepositoryProvider).register(payment);
@@ -60,21 +64,24 @@ class RegisterPayment {
       issuedByAdminId: user.id,
       issuedByName: user.name,
       issuedByRole: user.roleDefault.label,
-      description: description ?? 'Cuota de agua',
+      description: description ?? concept ?? (isOneOff ? 'Pago único' : 'Renta'),
       details: details,
       generatedAt: now,
     );
     await ref.read(receiptRepositoryProvider).create(receipt);
 
-    // El pago cubre un periodo: baja el adeudo del vecino.
-    final months = (member.monthsPastDue - 1).clamp(0, 1 << 30);
-    await ref.read(memberRepositoryProvider).update(
-          member.copyWith(
-            monthsPastDue: months,
-            debtTotal: (member.debtTotal - amount).clamp(0, double.infinity),
-            status: months == 0 ? MemberStatus.active : MemberStatus.delinquent,
-          ),
-        );
+    // El pago de renta cubre un periodo: baja el adeudo del residente. Un PAGO
+    // ÚNICO (depósito, penalización) no toca el adeudo ni el vencimiento.
+    if (!isOneOff) {
+      final months = (member.monthsPastDue - 1).clamp(0, 1 << 30);
+      await ref.read(memberRepositoryProvider).update(
+            member.copyWith(
+              monthsPastDue: months,
+              debtTotal: (member.debtTotal - amount).clamp(0, double.infinity),
+              status: months == 0 ? MemberStatus.active : MemberStatus.delinquent,
+            ),
+          );
+    }
 
     // Refresca listas y resúmenes.
     ref.invalidate(membersProvider);

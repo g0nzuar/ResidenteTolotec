@@ -30,19 +30,25 @@ aviso, anomalía reportada, cambio de tarifa) le llegue al usuario una
   (migr. 024) en `INSERT` de `notifications` → `public.notify_push()` (SECURITY
   DEFINER) llama a `send-push` con el secreto del Vault (`push_hook_secret`).
 
-## FALTA — paso manual (secretos de la Edge Function)
+## Secretos de la Edge Function — ✅ HECHO (verificado 2026-07-09)
 
-Sin estos dos secretos, `send-push` es no-op (no truena nada, pero no manda push):
+Ambos secretos ya están configurados en el proyecto `rlrgrorwhekbyvhcbrbw`: los
+logs de `send-push` muestran 200 con tiempos de ~400-600 ms (trabajo FCM real;
+un no-op por falta de `FCM_SERVICE_ACCOUNT` tardaría milisegundos y un
+`PUSH_HOOK_SECRET` incorrecto devolvería 401). Referencia por si hay que
+reponerlos (p. ej. al rotar la clave del service account):
 
 1. **`FCM_SERVICE_ACCOUNT`** = contenido completo del JSON del service account
-   (`el-agua-f7c09-firebase-adminsdk-*.json`).
+   de Firebase `inquilino-tolotec` (Configuración → Cuentas de servicio →
+   *Generar nueva clave privada*).
 2. **`PUSH_HOOK_SECRET`** = el valor del secreto `push_hook_secret` guardado en
-   Vault (el trigger ya lo usa; debe ser idéntico).
+   Vault (Dashboard → Database → Vault; el trigger ya lo usa; debe ser idéntico).
 
 Ponerlos en: **Dashboard → Project Settings → Edge Functions → Secrets**
 (o `Functions → send-push → Secrets`). Alternativa por CLI:
-`supabase secrets set --project-ref nwgehorqgqshcgrjlogo FCM_SERVICE_ACCOUNT=... PUSH_HOOK_SECRET=...`
-(requiere `supabase login` o `SUPABASE_ACCESS_TOKEN`).
+`supabase secrets set --project-ref rlrgrorwhekbyvhcbrbw FCM_SERVICE_ACCOUNT=... PUSH_HOOK_SECRET=...`
+(requiere `supabase login` o `SUPABASE_ACCESS_TOKEN`). ⚠️ JAMÁS usar el ref de
+El Agua (`nwgehorqgqshcgrjlogo`).
 
 ## Verificación (en dispositivo real, FCM no corre en emulador sin Google Play)
 1. Instalar el APK, iniciar sesión → debe aparecer una fila en `device_tokens`.

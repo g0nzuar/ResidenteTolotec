@@ -5,12 +5,11 @@ import '../../providers/data_providers.dart';
 import '../../providers/realtime_providers.dart';
 import '../../providers/session_providers.dart';
 import '../admin/anomalies_screen.dart';
-import '../admin/announcements_screen.dart';
-import '../admin/join_requests_screen.dart';
-import '../admin/meetings_screen.dart';
+import '../admin/announcements_meetings_screen.dart';
 import '../admin/members_screen.dart';
 import '../admin/notifications_screen.dart';
 import '../auth/ine_upload_screen.dart';
+import '../common/read_only_banner.dart';
 import '../common/role_profile_screen.dart';
 
 /// Contenedor del Vocal (colector): registra pagos, ve y crea avisos.
@@ -33,22 +32,31 @@ class _VocalShellState extends ConsumerState<VocalShell> {
     if (user != null && user.isBlockedStaff) {
       return const InactiveStaffScreen();
     }
+    final frozen = ref.watch(activeCommitteeProvider).valueOrNull?.frozen ?? false;
     final bodies = <Widget>[
       const _VocalHome(),
       Scaffold(appBar: AppBar(title: const Text('Registrar pago')), body: const MembersScreen()),
-      const AnnouncementsScreen(),
+      const AnnouncementsMeetingsScreen(),
       Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: const RoleProfileScreen()),
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: bodies),
+      body: Column(
+        children: [
+          if (frozen)
+            const ReadOnlyBanner(
+              message: 'Este inmueble está en solo lectura porque su administrador está inhabilitado.',
+            ),
+          Expanded(child: IndexedStack(index: _index, children: bodies)),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Inicio'),
           NavigationDestination(icon: Icon(Icons.add_card_outlined), selectedIcon: Icon(Icons.add_card), label: 'Cobrar'),
-          NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign), label: 'Avisos'),
+          NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note), label: 'Avisos'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
@@ -68,15 +76,9 @@ class _VocalHome extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Inicio'),
+        // Homologado con el Administrador: solo desperfectos (ícono build) y
+        // campana; las reuniones viven en la pestaña "Avisos" (segmentos).
         actions: [
-          IconButton(
-            tooltip: 'Reunirse',
-            icon: const Icon(Icons.groups_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MeetingsScreen()),
-            ),
-          ),
-          const JoinRequestsBadgeButton(),
           const AnomaliesBadgeButton(),
           IconButton(
             tooltip: 'Notificaciones',
@@ -106,7 +108,7 @@ class _VocalHome extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Avisos del comité', style: theme.textTheme.titleMedium),
+          Text('Avisos del inmueble', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           if (avisos.isEmpty)
             Text('Sin avisos.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant))

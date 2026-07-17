@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "325188954720",
-    "project_id": "el-agua-f7c09",
-    "storage_bucket": "el-agua-f7c09.firebasestorage.app"
+    "project_number": "531881144459",
+    "project_id": "inquilino-tolotec",
+    "storage_bucket": "inquilino-tolotec.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:325188954720:android:7bafef72c2a80250a0f105",
+        "mobilesdk_app_id": "1:531881144459:android:46ce4832368908ea99248e",
         "android_client_info": {
-          "package_name": "el.agua.android"
+          "package_name": "inquilino.tolotec.android"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyARrrm1cXbXuWcMbtDQO1UxdtHxc3ElqwU"
+          "current_key": "AIzaSyAFy1MTTHp1ndhHb4na-jThnHOsOXIVWjQ"
         }
       ],
       "services": {

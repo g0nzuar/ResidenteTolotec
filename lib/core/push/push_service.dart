@@ -14,11 +14,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {}
 
 /// Canal por defecto (debe coincidir con el del AndroidManifest y el que usa la
-/// Edge Function send-push: `el_agua_default`).
+/// Edge Function send-push: `inquilino_default`).
 const _channel = AndroidNotificationChannel(
-  'el_agua_default',
-  'Notificaciones de El Agua',
-  description: 'Pagos, avisos, recibos y reportes de tu comité.',
+  'inquilino_default',
+  'Notificaciones de Inquilino TOLOTEC',
+  description: 'Pagos, avisos, recibos y desperfectos de tu inmueble.',
   importance: Importance.high,
 );
 
@@ -48,9 +48,9 @@ Future<void> setupForegroundNotifications() async {
       n.body,
       NotificationDetails(
         android: AndroidNotificationDetails(
-          'el_agua_default',
-          'Notificaciones de El Agua',
-          channelDescription: 'Pagos, avisos, recibos y reportes de tu comité.',
+          'inquilino_default',
+          'Notificaciones de Inquilino TOLOTEC',
+          channelDescription: 'Pagos, avisos, recibos y desperfectos de tu inmueble.',
           icon: 'ic_stat_notification',
           color: const Color(0xFF0F766E),
           importance: Importance.high,

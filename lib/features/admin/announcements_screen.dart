@@ -13,15 +13,18 @@ import '../../providers/session_providers.dart';
 /// Avisos a la comunidad (tesorero y vocal pueden crear). Aparecen en el
 /// dashboard del vecino. Stitch: avisos.
 class AnnouncementsScreen extends ConsumerWidget {
-  const AnnouncementsScreen({super.key, this.canCreate = true});
+  const AnnouncementsScreen({super.key, this.canCreate = true, this.embedded = false});
   final bool canCreate;
+
+  /// Sin AppBar propio, para vivir dentro de "Avisos y reuniones".
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final avisosAsync = ref.watch(announcementsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Avisos')),
+      appBar: embedded ? null : AppBar(title: const Text('Avisos')),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               onPressed: () => _create(context, ref),
@@ -117,7 +120,7 @@ class AnnouncementsScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 value: importante,
                 title: const Text('Marcar como importante'),
-                subtitle: const Text('Se fija arriba para los vecinos y no se puede descartar (requiere vigencia).'),
+                subtitle: const Text('Se fija arriba para los residentes y no se puede descartar (requiere vigencia).'),
                 onChanged: (v) async {
                   final on = v ?? false;
                   if (on && expira == null) {
@@ -366,7 +369,7 @@ class AnnouncementReadsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 child: Text(
                   'Todavía nadie con cuenta en la app recibió este aviso, '
-                  'o aún no hay vecinos registrados como usuarios.',
+                  'o aún no hay residentes registrados como usuarios.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey[600]),
                 ),

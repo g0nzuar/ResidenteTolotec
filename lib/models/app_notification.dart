@@ -18,7 +18,10 @@ enum NotificationType {
   joinRequested('join_requested'),
   joinApproved('join_approved'),
   joinRejected('join_rejected'),
-  meetingCalled('meeting_called');
+  meetingCalled('meeting_called'),
+  paymentDueSoon('payment_due_soon'),
+  paymentDueToday('payment_due_today'),
+  bugReported('bug_reported');
 
   const NotificationType(this.value);
   final String value;

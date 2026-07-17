@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aguaadmin/core/pdf/pdf_service.dart';
-import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
-import 'package:aguaadmin/data/mock/mock_store.dart';
-import 'package:aguaadmin/models/enums.dart';
-import 'package:aguaadmin/models/member.dart';
+import 'package:inquilino_tolotec/core/pdf/pdf_service.dart';
+import 'package:inquilino_tolotec/data/mock/in_memory_repositories.dart';
+import 'package:inquilino_tolotec/data/mock/mock_store.dart';
+import 'package:inquilino_tolotec/models/enums.dart';
+import 'package:inquilino_tolotec/models/member.dart';
+import 'package:inquilino_tolotec/models/committee.dart';
+import 'package:inquilino_tolotec/models/room.dart';
 
 void main() {
   group('Tarifa', () {
@@ -86,6 +88,69 @@ void main() {
       expect(bytes.lengthInBytes, greaterThan(500));
       // PDF válido empieza con el encabezado "%PDF".
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    });
+  });
+
+  group('Habitaciones (catálogo por inmueble)', () {
+    test('agregar una habitación y asignarla/desasignarla a un residente', () async {
+      final rooms = InMemoryRoomRepository();
+      final members = InMemoryMemberRepository();
+
+      final room = await rooms.add(Room(id: 'room-test', committeeId: 'c-1', name: 'Depto Prueba'));
+      final list = await rooms.byCommittee('c-1');
+      expect(list.any((r) => r.id == room.id), isTrue);
+
+      final target = (await members.byCommittee('c-1')).firstWhere((m) => m.roomId == null);
+      final assigned = await members.assignRoom(member: target, roomId: 'room-test');
+      expect(assigned.roomId, 'room-test');
+      expect((await members.byCommittee('c-1')).firstWhere((m) => m.id == target.id).roomId, 'room-test');
+
+      // Desasignar (roomId null).
+      final cleared = await members.assignRoom(member: assigned, roomId: null);
+      expect(cleared.roomId, isNull);
+    });
+
+    test('eliminar una habitación desasigna a quien la tenía', () async {
+      final rooms = InMemoryRoomRepository();
+      final members = InMemoryMemberRepository();
+
+      await rooms.add(Room(id: 'room-del', committeeId: 'c-1', name: 'Cuarto Temporal'));
+      final target = (await members.byCommittee('c-1')).first;
+      await members.assignRoom(member: target, roomId: 'room-del');
+
+      await rooms.delete('room-del');
+      expect((await rooms.byCommittee('c-1')).any((r) => r.id == 'room-del'), isFalse);
+      expect((await members.byCommittee('c-1')).firstWhere((m) => m.id == target.id).roomId, isNull);
+    });
+  });
+
+  group('Archivar/eliminar inmueble', () {
+    test('archivar un inmueble lo oculta de la lista del administrador (conserva historial)', () async {
+      final repo = InMemoryCommitteeRepository();
+      final created = await repo.create(Committee(
+        id: 'c-archivar',
+        name: 'Inmueble a archivar',
+        adminId: 'u-admin',
+        tariffAmount: 0,
+      ));
+      expect((await repo.committeesForUser('u-admin')).any((c) => c.id == created.id), isTrue);
+
+      await repo.archive(created.id);
+      expect((await repo.committeesForUser('u-admin')).any((c) => c.id == created.id), isFalse);
+      // Sigue existiendo (no se borró): visible en la auditoría global.
+      expect((await repo.all()).any((c) => c.id == created.id && c.isArchived), isTrue);
+    });
+
+    test('eliminar un inmueble vacío lo borra por completo', () async {
+      final repo = InMemoryCommitteeRepository();
+      final created = await repo.create(Committee(
+        id: 'c-borrar',
+        name: 'Inmueble a borrar',
+        adminId: 'u-admin',
+        tariffAmount: 0,
+      ));
+      await repo.delete(created.id);
+      expect((await repo.all()).any((c) => c.id == created.id), isFalse);
     });
   });
 }

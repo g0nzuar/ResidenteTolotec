@@ -11,9 +11,12 @@ import '../../models/legal_document.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../common/role_profile_screen.dart';
+import 'global_screen.dart';
+import 'manage_screen.dart';
+import 'status_screen.dart';
 import 'super_committee_screen.dart';
 
-/// Contenedor del Super Usuario (José): administración global y auditoría.
+/// Contenedor del Super Usuario (José): Global, Estado, Administrar y Perfil.
 class SuperUserShell extends ConsumerStatefulWidget {
   const SuperUserShell({super.key});
 
@@ -27,13 +30,14 @@ class _SuperUserShellState extends ConsumerState<SuperUserShell> {
   @override
   Widget build(BuildContext context) {
     final bodies = <Widget>[
-      const _GlobalDashboard(),
-      const _CommitteesScreen(),
-      const UsersAdminScreen(),
-      const _AuditScreen(),
+      const GlobalScreen(),
+      const StatusScreen(),
+      const ManageScreen(),
       Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: const RoleProfileScreen()),
     ];
 
+    // pendingCommittees (inmuebles sin verificar) vive ahora en Global (ficha
+    // Inmuebles); pendingInes (INE por revisar) vive en Administrar (Cuentas).
     final pendingInes = ref.watch(pendingInesCountProvider);
     final pendingCommittees = ref.watch(pendingCommitteesCountProvider);
 
@@ -43,75 +47,29 @@ class _SuperUserShellState extends ConsumerState<SuperUserShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.public_outlined), selectedIcon: Icon(Icons.public), label: 'Global'),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: pendingCommittees > 0,
               backgroundColor: Colors.orange,
               label: Text('$pendingCommittees'),
-              child: const Icon(Icons.groups_outlined),
+              child: const Icon(Icons.public_outlined),
             ),
-            selectedIcon: const Icon(Icons.groups),
-            label: 'Comités',
+            selectedIcon: const Icon(Icons.public),
+            label: 'Global',
           ),
+          const NavigationDestination(icon: Icon(Icons.bubble_chart_outlined), selectedIcon: Icon(Icons.bubble_chart), label: 'Estado'),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: pendingInes > 0,
               backgroundColor: Colors.orange,
               label: Text('$pendingInes'),
-              child: const Icon(Icons.manage_accounts_outlined),
+              child: const Icon(Icons.admin_panel_settings_outlined),
             ),
-            selectedIcon: const Icon(Icons.manage_accounts),
-            label: 'Cuentas',
+            selectedIcon: const Icon(Icons.admin_panel_settings),
+            label: 'Administrar',
           ),
-          const NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: 'Auditoría'),
           const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
         ],
-      ),
-    );
-  }
-}
-
-class _GlobalDashboard extends ConsumerWidget {
-  const _GlobalDashboard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final committees = ref.watch(allCommitteesProvider).valueOrNull ?? const [];
-    final payments = ref.watch(allPaymentsProvider).valueOrNull ?? const [];
-    final recaudado = payments.where((p) => !p.isCancelled).fold<double>(0, (s, p) => s + p.amount);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Panel global')),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(allCommitteesProvider);
-          ref.invalidate(allPaymentsProvider);
-          ref.invalidate(allUsersProvider);
-        },
-        child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text('Vista de auditoría global', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          _StatCard(label: 'Comités registrados', value: '${committees.length}', icon: Icons.groups),
-          _StatCard(label: 'Pagos registrados', value: '${payments.length}', icon: Icons.payments),
-          _StatCard(label: 'Total recaudado', value: '\$${recaudado.toStringAsFixed(0)}', icon: Icons.account_balance_wallet),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.gavel_outlined, color: AppTheme.primary),
-              title: const Text('Textos legales'),
-              subtitle: const Text('Términos, Privacidad y Deslinde (los acepta cada usuario al registrarse)'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LegalDocsEditorScreen()),
-              ),
-            ),
-          ),
-        ],
-      ),
       ),
     );
   }
@@ -228,148 +186,6 @@ class _LegalDocEditScreenState extends ConsumerState<_LegalDocEditScreen> {
   }
 }
 
-class _CommitteesScreen extends ConsumerWidget {
-  const _CommitteesScreen();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final committeesAsync = ref.watch(allCommitteesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Comités')),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(allCommitteesProvider),
-        child: committeesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar: $e')),
-        data: (committees) => committees.isEmpty
-            ? ListView(children: [
-                const SizedBox(height: 160),
-                Center(child: Text('Sin comités.', style: TextStyle(color: Colors.grey[600]))),
-              ])
-            : ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                itemCount: committees.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) {
-                  final c = committees[i];
-                  return Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppTheme.primarySoft,
-                        child: Icon(c.isActive ? Icons.groups : Icons.block, color: AppTheme.primary),
-                      ),
-                      title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text([
-                        if (c.location != null && c.location!.isNotEmpty) c.location!,
-                        'Cuota \$${c.tariffAmount.toStringAsFixed(0)} ${c.billingFrequency.label.toLowerCase()}',
-                      ].join(' · ')),
-                      trailing: c.isVerified
-                          ? const VerifiedChip(label: 'Verificado')
-                          : const PendingChip(label: 'Por aprobar'),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => SuperCommitteeScreen(committee: c)),
-                      ),
-                    ),
-                  );
-                },
-              ),
-      ),
-      ),
-    );
-  }
-}
-
-class _AuditScreen extends ConsumerStatefulWidget {
-  const _AuditScreen();
-
-  @override
-  ConsumerState<_AuditScreen> createState() => _AuditScreenState();
-}
-
-class _AuditScreenState extends ConsumerState<_AuditScreen> {
-  String? _committeeFilter; // null = todos
-
-  @override
-  Widget build(BuildContext context) {
-    final paymentsAsync = ref.watch(allPaymentsProvider);
-    final committeesById = <String, Committee>{
-      for (final c in ref.watch(allCommitteesProvider).valueOrNull ?? const <Committee>[]) c.id: c,
-    };
-    return Scaffold(
-      appBar: AppBar(title: const Text('Auditoría de pagos')),
-      body: paymentsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudo cargar: $e')),
-        data: (allPayments) {
-          final payments = _committeeFilter == null
-              ? allPayments
-              : allPayments.where((p) => p.committeeId == _committeeFilter).toList();
-          final committees = committeesById.values.toList()..sort((a, b) => a.name.compareTo(b.name));
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: DropdownButtonFormField<String?>(
-                  initialValue: _committeeFilter,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Filtrar por comité',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.filter_list),
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('Todos los comités')),
-                    for (final c in committees) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
-                  ],
-                  onChanged: (v) => setState(() => _committeeFilter = v),
-                ),
-              ),
-              Expanded(
-                child: payments.isEmpty
-                    ? Center(child: Text('Sin movimientos.', style: TextStyle(color: Colors.grey[600])))
-                    : RefreshIndicator(
-                        onRefresh: () async {
-                          ref.invalidate(allPaymentsProvider);
-                          ref.invalidate(allCommitteesProvider);
-                        },
-                        child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
-                          itemCount: payments.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (_, i) {
-                            final p = payments[i];
-                            final committeeName = committeesById[p.committeeId]?.name ?? 'Comité';
-                            return Card(
-                              child: ListTile(
-                                leading: Icon(
-                                  p.isCancelled ? Icons.cancel : Icons.check_circle,
-                                  color: p.isCancelled ? Colors.grey : Colors.green,
-                                ),
-                                isThreeLine: true,
-                                title: Text('\$${p.amount.toStringAsFixed(0)} · ${p.monthCovered}'),
-                                subtitle: Text([
-                                  committeeName,
-                                  p.method.label,
-                                  '${p.paymentDate.day}/${p.paymentDate.month}/${p.paymentDate.year}',
-                                  if (p.isPendingSync) 'pendiente de sincronizar',
-                                  if (p.isCancelled) 'ANULADO: ${p.cancellationReason ?? ''}',
-                                ].join(' · ')),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
 /// Administración de cuentas (solo super usuario): lista todas las cuentas y
 /// permite editar su rol y datos básicos.
 class UsersAdminScreen extends ConsumerWidget {
@@ -416,7 +232,7 @@ class UsersAdminScreen extends ConsumerWidget {
                               if (u.phone.isNotEmpty) u.phone,
                             ].join(' · ')),
                             if (u.activeCommitteeId != null && committeesById[u.activeCommitteeId] != null)
-                              Text('Comité: ${committeesById[u.activeCommitteeId]!.name}',
+                              Text('Inmueble: ${committeesById[u.activeCommitteeId]!.name}',
                                   style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
                             if (u.ineStatus == IdentityStatus.pending)
                               Padding(
@@ -550,10 +366,10 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
             DropdownButtonFormField<UserRole>(
               initialValue: _role,
               decoration: const InputDecoration(labelText: 'Rol', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: UserRole.member, child: Text('Vecino')),
-                DropdownMenuItem(value: UserRole.vocal, child: Text('Vocal')),
-                DropdownMenuItem(value: UserRole.admin, child: Text('Tesorero')),
+              items: [
+                DropdownMenuItem(value: UserRole.member, child: Text(UserRole.member.label)),
+                DropdownMenuItem(value: UserRole.vocal, child: Text(UserRole.vocal.label)),
+                DropdownMenuItem(value: UserRole.admin, child: Text(UserRole.admin.label)),
               ],
               onChanged: (v) => setState(() => _role = v ?? _role),
             ),
@@ -578,7 +394,7 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
                 const SizedBox(height: 24),
                 const Divider(),
                 const SizedBox(height: 8),
-                const Text('Comités de esta cuenta', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const Text('Inmuebles de esta cuenta', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(height: 8),
                 for (final c in shown)
                   Card(
@@ -586,7 +402,7 @@ class _EditUserScreenState extends ConsumerState<EditUserScreen> {
                     child: ListTile(
                       leading: const Icon(Icons.groups_outlined, color: AppTheme.primary),
                       title: Text(c.name),
-                      subtitle: Text(c.adminId == widget.user.id ? 'Tesorero' : 'Miembro'),
+                      subtitle: Text(c.adminId == widget.user.id ? 'Administrador' : 'Residente'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => SuperCommitteeScreen(committee: c)),
@@ -758,21 +574,3 @@ class _IneImage extends ConsumerWidget {
       );
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value, required this.icon});
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: Icon(icon, size: 32, color: Theme.of(context).colorScheme.primary),
-        title: Text(label),
-        trailing: Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
-}

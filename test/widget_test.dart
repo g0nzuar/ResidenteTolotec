@@ -1,22 +1,27 @@
 // Smoke test del arranque de la app.
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:aguaadmin/app.dart';
-import 'package:aguaadmin/core/security/local_auth_service.dart';
-import 'package:aguaadmin/models/app_user.dart';
-import 'package:aguaadmin/data/repositories/repositories.dart';
-import 'package:aguaadmin/models/committee.dart';
-import 'package:aguaadmin/models/enums.dart';
-import 'package:aguaadmin/models/join_request.dart';
-import 'package:aguaadmin/models/legal_document.dart';
-import 'package:aguaadmin/models/meeting.dart';
-import 'package:aguaadmin/models/my_data_export.dart';
-import 'package:aguaadmin/models/staff_profile.dart';
-import 'package:aguaadmin/providers/lock_providers.dart';
-import 'package:aguaadmin/providers/repository_providers.dart';
+import 'package:inquilino_tolotec/app.dart';
+import 'package:inquilino_tolotec/core/app_info.dart';
+import 'package:inquilino_tolotec/features/admin/member_detail_screen.dart';
+import 'package:inquilino_tolotec/providers/data_providers.dart';
+import 'package:inquilino_tolotec/providers/session_providers.dart';
+import 'package:inquilino_tolotec/core/security/local_auth_service.dart';
+import 'package:inquilino_tolotec/models/app_user.dart';
+import 'package:inquilino_tolotec/data/repositories/repositories.dart';
+import 'package:inquilino_tolotec/models/committee.dart';
+import 'package:inquilino_tolotec/models/enums.dart';
+import 'package:inquilino_tolotec/models/join_request.dart';
+import 'package:inquilino_tolotec/models/legal_document.dart';
+import 'package:inquilino_tolotec/models/meeting.dart';
+import 'package:inquilino_tolotec/models/my_data_export.dart';
+import 'package:inquilino_tolotec/models/staff_profile.dart';
+import 'package:inquilino_tolotec/providers/lock_providers.dart';
+import 'package:inquilino_tolotec/providers/repository_providers.dart';
 
 /// Auth sin sesión activa: fuerza que la app aterrice en el onboarding.
 class _NoSessionAuthRepository implements AuthRepository {
@@ -44,6 +49,8 @@ class _NoSessionAuthRepository implements AuthRepository {
   @override
   Future<void> setActiveCommittee({required String userId, required String committeeId}) async {}
   @override
+  Future<AppUser> updateReminderDays({required String userId, required int days}) => throw UnimplementedError();
+  @override
   Future<InviteAccountResult> inviteMemberAccount({required String committeeId, required String name, required String email}) =>
       throw UnimplementedError();
   @override
@@ -53,8 +60,12 @@ class _NoSessionAuthRepository implements AuthRepository {
   @override
   Future<List<AppUser>> listAllUsers() async => const [];
   @override
+  Future<Map<String, int>> staffCountsByCommittee() async => const {};
+  @override
   Future<AppUser> adminUpdateUser({required String userId, String? name, String? email, String? phone, UserRole? role}) =>
       throw UnimplementedError();
+  @override
+  Future<AppUser> setUserSuspended({required String userId, required bool suspended}) => throw UnimplementedError();
   @override
   Future<String> uploadIne({required String userId, required String side, required Uint8List bytes, required String fileExt}) =>
       throw UnimplementedError();
@@ -128,7 +139,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Gestión sencilla para comités de agua'), findsOneWidget);
+    expect(find.text(AppInfo.tagline), findsOneWidget);
     expect(find.text('Crear cuenta'), findsOneWidget);
+  });
+
+  testWidgets('la ficha del residente muestra "Su contrato" y "Su habitación"', (tester) async {
+    final container = ProviderContainer(
+      overrides: [useSupabaseProvider.overrideWithValue(false)],
+    );
+    addTearDown(container.dispose);
+    // Sesión demo (tesorero de ejemplo) con el inmueble c-1 activo.
+    await container.read(sessionProvider.notifier).restore();
+    await container.read(sessionProvider.notifier).setActiveCommittee('c-1');
+    final members = await container.read(membersProvider.future);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: MemberDetailScreen(memberId: members.first.id)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Las tarjetas gemelas de acceso deben estar SIEMPRE en la ficha.
+    expect(find.text('Su contrato'), findsOneWidget);
+    expect(find.text('Su habitación'), findsOneWidget);
   });
 }

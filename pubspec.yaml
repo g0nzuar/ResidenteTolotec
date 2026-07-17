@@ -1,5 +1,5 @@
-name: aguaadmin
-description: "A new Flutter project."
+name: inquilino_tolotec
+description: "Aplicación para pagos de cuotas y gestión vecinal inspirada en AguaAdmin."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -103,19 +103,21 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
-  # Genera los íconos de launcher a partir del logo (ajolote).
+  # Genera los íconos de launcher a partir del logo (ajolote con casita).
   flutter_launcher_icons: ^0.14.4
 
-# Configuración del ícono de la app (logo ajolote). Regenerar con:
+# Configuración del ícono de la app (logo ajolote con casita, fondo negro
+# full-bleed; la versión transparente para uso EN la app es
+# assets/branding/inquilino_tolotec.png). Regenerar con:
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: false # aún no se ha generado la carpeta ios/ (flutter create .)
-  image_path: "assets/branding/ajolotec.png"
+  image_path: "assets/branding/inquilino_tolotec_icon.png"
   remove_alpha_ios: true
   web:
     generate: true
-    image_path: "assets/branding/ajolotec.png"
+    image_path: "assets/branding/inquilino_tolotec_icon.png"
   background_color_web: "#f7f9fb"
   theme_color_web: "#0f766e"
 
@@ -130,8 +132,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Solo se empaqueta el logo transparente que usa la UI; los PNG fuente
+  # (inquilino_tolotec_icon.png, ajolotec.png) NO van en el APK.
   assets:
-    - assets/branding/
+    - assets/branding/inquilino_tolotec.png
 
   # Tipografía de la marca (Stitch). Soporta acentos del español y U+2014 (—),
   # por eso el PDF ya puede usar la raya real en el pie del recibo.

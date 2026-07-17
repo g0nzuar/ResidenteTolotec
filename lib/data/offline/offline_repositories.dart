@@ -4,9 +4,11 @@ import '../../core/ids.dart';
 import '../../models/announcement.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/app_notification.dart';
+import '../../models/catalog_entry.dart';
 import '../../models/committee.dart';
 import '../../models/enums.dart';
 import '../../models/expense.dart';
+import '../../models/finance_summary.dart';
 import '../../models/member.dart';
 import '../../models/payment.dart';
 import '../../models/receipt.dart';
@@ -109,6 +111,7 @@ abstract class _OfflineBase {
 
 // ---- Claves de caché (compartidas entre lectura y escritura optimista) ----
 String _kMembers(String committeeId) => 'members:byCommittee:$committeeId';
+String _kBillingHistory(String memberId) => 'billing_history:byMember:$memberId';
 String _kPaymentsByCommittee(String committeeId, String? month) =>
     'payments:byCommittee:$committeeId:${month ?? 'all'}';
 String _kPaymentsByMember(String memberId) => 'payments:byMember:$memberId';
@@ -124,6 +127,8 @@ String _kAnnouncements(String committeeId) => 'announcements:byCommittee:$commit
 String _kAnnouncementReads(String userId) => 'announcement_reads:byUser:$userId';
 String _kNotifications(String userId) => 'notifications:byUser:$userId';
 String _kAnomalies(String committeeId) => 'anomalies:byCommittee:$committeeId';
+const _kPaymentMethods = 'catalog:payment_methods';
+const _kExpenseCategories = 'catalog:expense_categories';
 
 class OfflineCommitteeRepository extends _OfflineBase implements CommitteeRepository {
   OfflineCommitteeRepository(this._online, super.infra, super.sync);
@@ -161,6 +166,41 @@ class OfflineCommitteeRepository extends _OfflineBase implements CommitteeReposi
   }) =>
       _online.changeTariff(
           committee: committee, newAmount: newAmount, frequency: frequency, byUserId: byUserId, reason: reason);
+
+  // Archivar/eliminar inmueble requiere conexión (afecta el padrón/historial).
+  @override
+  Future<void> archive(String committeeId) => _online.archive(committeeId);
+  @override
+  Future<void> delete(String committeeId) => _online.delete(committeeId);
+
+  // Sin caché: es un agregado secundario (tarjeta de transparencia), no crítico
+  // para operar sin conexión; requiere red igual que archive/delete.
+  @override
+  Future<FinanceSummary> financeSummary(String committeeId) => _online.financeSummary(committeeId);
+}
+
+class OfflineCatalogRepository extends _OfflineBase implements CatalogRepository {
+  OfflineCatalogRepository(this._online, super.infra, super.sync);
+  final CatalogRepository _online;
+
+  // Alimentan el flujo offline-first de registrar pagos/gastos (a diferencia
+  // de `rooms`, que no requiere caché): se leen con el mismo patrón red-primero
+  // + fallback a caché que el resto de listas.
+  @override
+  Future<List<CatalogEntry>> paymentMethods() => readList(
+      _kPaymentMethods, () => _online.paymentMethods(), (e) => e.toJson(), CatalogEntry.fromJson);
+
+  @override
+  Future<List<CatalogEntry>> expenseCategories() => readList(
+      _kExpenseCategories, () => _online.expenseCategories(), (e) => e.toJson(), CatalogEntry.fromJson);
+
+  // Solo el Superadmin escribe catálogos, y siempre con conexión: directo, sin
+  // encolar (mismo criterio que `CommitteeRepository.create`/`update`).
+  @override
+  Future<CatalogEntry> upsertPaymentMethod(CatalogEntry entry) => _online.upsertPaymentMethod(entry);
+
+  @override
+  Future<CatalogEntry> upsertExpenseCategory(CatalogEntry entry) => _online.upsertExpenseCategory(entry);
 }
 
 class OfflineMemberRepository extends _OfflineBase implements MemberRepository {
@@ -170,6 +210,10 @@ class OfflineMemberRepository extends _OfflineBase implements MemberRepository {
   @override
   Future<List<Member>> byCommittee(String committeeId) => readList(
       _kMembers(committeeId), () => _online.byCommittee(committeeId), (m) => m.toJson(), Member.fromJson);
+
+  // Aggregado del super usuario: online directo (las pantallas del super van con red).
+  @override
+  Future<Map<String, int>> memberCountsByCommittee() => _online.memberCountsByCommittee();
 
   @override
   Future<Member> add(Member member) => mutate(
@@ -192,6 +236,38 @@ class OfflineMemberRepository extends _OfflineBase implements MemberRepository {
         cacheKeys: [_kMembers(member.committeeId)],
         idField: 'member_id',
       );
+
+  // Cambiar la cuota toca tariff_history + committee_members: requiere conexión
+  // (si está offline, el error de red se propaga y la UI lo muestra).
+  @override
+  Future<Member> changeBilling({
+    required Member member,
+    required double newAmount,
+    required BillingFrequency frequency,
+    required DateTime nextDueDate,
+    DateTime? endDate,
+    required String byUserId,
+    String? reason,
+  }) =>
+      _online.changeBilling(
+        member: member,
+        newAmount: newAmount,
+        frequency: frequency,
+        nextDueDate: nextDueDate,
+        endDate: endDate,
+        byUserId: byUserId,
+        reason: reason,
+      );
+
+  @override
+  Future<List<TariffChange>> billingHistory(String memberId) => readList(
+      _kBillingHistory(memberId), () => _online.billingHistory(memberId), (t) => t.toJson(), TariffChange.fromJson);
+
+  // Asignar habitación es una acción de gestión con conexión (update dirigido de
+  // room_id que permite null); el error de red se propaga a la UI.
+  @override
+  Future<Member> assignRoom({required Member member, String? roomId}) =>
+      _online.assignRoom(member: member, roomId: roomId);
 }
 
 class OfflinePaymentRepository extends _OfflineBase implements PaymentRepository {

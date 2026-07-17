@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aguaadmin/core/format.dart';
-import 'package:aguaadmin/core/validators.dart';
-import 'package:aguaadmin/core/pdf/pdf_service.dart';
-import 'package:aguaadmin/core/widgets/phone_field.dart';
-import 'package:aguaadmin/data/mock/in_memory_repositories.dart';
-import 'package:aguaadmin/models/enums.dart';
-import 'package:aguaadmin/models/member.dart';
-import 'package:aguaadmin/models/app_notification.dart';
-import 'package:aguaadmin/models/app_user.dart';
+import 'package:inquilino_tolotec/core/format.dart';
+import 'package:inquilino_tolotec/core/validators.dart';
+import 'package:inquilino_tolotec/core/pdf/pdf_service.dart';
+import 'package:inquilino_tolotec/core/widgets/phone_field.dart';
+import 'package:inquilino_tolotec/data/mock/in_memory_repositories.dart';
+import 'package:inquilino_tolotec/models/enums.dart';
+import 'package:inquilino_tolotec/models/member.dart';
+import 'package:inquilino_tolotec/models/app_notification.dart';
+import 'package:inquilino_tolotec/models/app_user.dart';
 
 void main() {
   group('Validators', () {
@@ -127,6 +127,28 @@ void main() {
       // Persistió en el store compartido.
       final again = (await repo.listAllUsers()).firstWhere((u) => u.id == 'u-vecino');
       expect(again.roleDefault, UserRole.vocal);
+    });
+
+    test('setUserSuspended inhabilita al admin y congela sus inmuebles', () async {
+      final auth = InMemoryAuthRepository();
+      final committees = InMemoryCommitteeRepository();
+
+      final suspended = await auth.setUserSuspended(userId: 'u-admin', suspended: true);
+      expect(suspended.isSuspended, isTrue);
+      // Sus inmuebles quedan congelados (solo lectura).
+      expect((await committees.byId('c-1'))!.frozen, isTrue);
+
+      // Reactivar limpia ambos.
+      final active = await auth.setUserSuspended(userId: 'u-admin', suspended: false);
+      expect(active.isSuspended, isFalse);
+      expect((await committees.byId('c-1'))!.frozen, isFalse);
+    });
+
+    test('memberCountsByCommittee agrupa residentes por inmueble', () async {
+      final members = InMemoryMemberRepository();
+      final counts = await members.memberCountsByCommittee();
+      final ownCount = (await members.byCommittee('c-1')).length;
+      expect(counts['c-1'], ownCount);
     });
   });
 

@@ -9,20 +9,20 @@
 ///       --dart-define=SUPABASE_ANON_KEY=sb_publishable_xxx
 abstract class AppConfig {
   /// Si es true, la app usa Supabase (Auth + datos). Si es false, usa mocks.
-  /// Por defecto TRUE (producción). Para desarrollo con datos mock:
-  /// `--dart-define=USE_SUPABASE=false`.
+  /// Por defecto TRUE: el backend propio de Inquilino Tolotec ya está migrado.
+  /// Para desarrollo con datos mock: `--dart-define=USE_SUPABASE=false`.
   static const bool useSupabase =
       bool.fromEnvironment('USE_SUPABASE', defaultValue: true);
 
-  /// URL del proyecto Supabase. Default = proyecto de desarrollo actual.
+  /// URL del proyecto Supabase de Inquilino Tolotec (rlrgrorwhekbyvhcbrbw).
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://nwgehorqgqshcgrjlogo.supabase.co',
+    defaultValue: 'https://rlrgrorwhekbyvhcbrbw.supabase.co',
   );
 
   /// Publishable/anon key (segura para el cliente; el RLS protege los datos).
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_wzjseVaCz0fjy5UkAT8Fkw_Vgl8XJc4',
+    defaultValue: 'sb_publishable_qDDkRb5uztkvZolNWRidow_yBDTWVdw',
   );
 }

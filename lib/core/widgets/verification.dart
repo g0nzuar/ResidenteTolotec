@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_info.dart';
+
 /// Piezas visuales reutilizables de verificación (anti-fraude): badges de
 /// "verificado" y la leyenda roja de "no verificado".
 
@@ -56,15 +58,15 @@ class PendingChip extends StatelessWidget {
   }
 }
 
-/// Texto de la leyenda de comité no verificado (vista del propio comité).
+/// Texto de la leyenda de inmueble no verificado (vista del propio inmueble).
 const kUnverifiedCommitteeText =
-    'Comité aún no verificado por El Agua. Confirma con tu comité de agua local '
+    'Inmueble aún no verificado por ${AppInfo.name}. Confirma con tu administrador '
     'antes de entregar cualquier monto o información.';
 
-/// Texto de la leyenda cuando un vecino ve el perfil de un miembro del staff.
+/// Texto de la leyenda cuando un residente ve el perfil de un miembro del staff.
 const kUnverifiedMemberText =
-    'El comité al que pertenece esta persona aún no es verificado por El Agua. '
-    'Confirma con tu comité antes de pagar.';
+    'El inmueble al que pertenece esta persona aún no es verificado por ${AppInfo.name}. '
+    'Confirma antes de pagar.';
 
 /// Tarjeta roja de advertencia "no verificado". Pásale el texto correspondiente.
 class UnverifiedBanner extends StatelessWidget {

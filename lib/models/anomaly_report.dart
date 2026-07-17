@@ -42,7 +42,7 @@ class AnomalyReport {
         id: json['anomaly_id'] as String,
         committeeId: json['committee_id'] as String,
         memberId: json['member_id'] as String?,
-        reporterName: json['reporter_name'] as String? ?? 'Vecino',
+        reporterName: json['reporter_name'] as String? ?? 'Residente',
         reporterPhone: json['reporter_phone'] as String?,
         failureType: json['failure_type'] as String? ?? 'Otro',
         address: json['address'] as String? ?? '',

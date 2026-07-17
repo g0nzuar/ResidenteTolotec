@@ -7,6 +7,7 @@ import '../../core/validators.dart';
 import '../../core/widgets/phone_field.dart';
 import '../../models/anomaly_report.dart';
 import '../../models/member.dart';
+import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../providers/session_providers.dart';
 
@@ -21,16 +22,8 @@ class ReportAnomalyScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
-  static const _fallas = [
-    'Fuga de agua',
-    'No hay agua',
-    'Baja presión',
-    'Agua sucia',
-    'Daño en infraestructura',
-    'Otro',
-  ];
-
-  late String _falla = _fallas.first;
+  /// null = aún no elige (usa el primero del catálogo como default visual).
+  String? _falla;
   late final _direccion = TextEditingController(text: widget.member.address ?? '');
   // El teléfono del padrón viene en internacional; mostramos solo los últimos
   // 10 dígitos (número nacional) en el campo.
@@ -64,6 +57,8 @@ class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
     }
     setState(() => _sending = true);
     final user = ref.read(sessionProvider);
+    final options = ref.read(failureTypesProvider).valueOrNull?.where((f) => f.isActive).toList() ?? const [];
+    final falla = _falla ?? (options.isNotEmpty ? options.first.name : 'Otro');
     try {
       await ref.read(anomalyRepositoryProvider).report(AnomalyReport(
             id: newId(),
@@ -71,7 +66,7 @@ class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
             memberId: widget.member.id,
             reporterName: widget.member.name,
             reporterPhone: composeInternationalPhone(_dial, _celular.text),
-            failureType: _falla,
+            failureType: falla,
             address: _direccion.text.trim(),
             details: _detalles.text.trim().isEmpty ? null : _detalles.text.trim(),
             createdById: user?.id,
@@ -79,7 +74,7 @@ class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
           ));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reporte enviado. El comité ya fue notificado.')),
+        const SnackBar(content: Text('Reporte enviado. Tu administrador ya fue notificado.')),
       );
       Navigator.of(context).pop();
     } catch (e) {
@@ -94,21 +89,29 @@ class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final options = ref.watch(failureTypesProvider).valueOrNull?.where((f) => f.isActive).toList() ?? const [];
+    final fallaNames = options.isEmpty ? const ['Otro'] : [for (final f in options) f.name];
+    final currentFalla = fallaNames.contains(_falla) ? _falla! : fallaNames.first;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Reportar anomalía')),
+      appBar: AppBar(title: const Text('Reportar desperfecto')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'Cuéntale al comité qué está pasando. Le llegará un aviso al tesorero y al vocal, y te contactarán.',
+            'Cuéntale a tu administrador qué está pasando. Le llegará un aviso al administrador y al auxiliar, y te contactarán.',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 20),
           const Text('Tipo de falla', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            initialValue: _falla,
-            items: [for (final f in _fallas) DropdownMenuItem(value: f, child: Text(f))],
+            // Key por la lista: al pasar del fallback ('Otro') al catálogo real
+            // (async), fuerza a recrear el estado interno para que respete el
+            // nuevo `initialValue` (si no, quedaría fijo en el primer valor).
+            key: ValueKey(fallaNames.join(',')),
+            initialValue: currentFalla,
+            items: [for (final f in fallaNames) DropdownMenuItem(value: f, child: Text(f))],
             onChanged: (v) => setState(() => _falla = v ?? _falla),
           ),
           const SizedBox(height: 16),
@@ -122,7 +125,7 @@ class _ReportAnomalyScreenState extends ConsumerState<ReportAnomalyScreen> {
             controller: _celular,
             dialCode: _dial,
             onDialCodeChanged: (d) => setState(() => _dial = d),
-            hintText: 'Para que el comité te contacte',
+            hintText: 'Para que tu administrador te contacte',
           ),
           const SizedBox(height: 16),
           const Text('Detalles (opcional)', style: TextStyle(fontWeight: FontWeight.w600)),

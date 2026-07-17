@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Directorio de Residentes - Tolotec</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #03161a; /* Using surface-dim from theme */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3f4848;
+            border-radius: 10px;
+        }
+        .glass-card {
+            background: rgba(30, 32, 32, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {tertiary: "#d6bdea", "tertiary-fixed-dim": "#d6bdea", "inverse-surface": "#d1e6ec", "secondary-fixed-dim": "#78d5df", "inverse-on-surface": "#203338", secondary: "#78d5df", "on-surface-variant": "#bfc8c8", "on-primary": "#1a3439", "surface-container-highest": "#25383d", "on-surface": "#d1e6ec", "on-background": "#d1e6ec", "surface-container": "#0f2227", "on-tertiary-container": "#342245", "on-tertiary": "#3b284c", "on-secondary-container": "#d8fbff", "on-primary-fixed-variant": "#314b4f", "on-primary-fixed": "#031f23", "secondary-container": "#007c85", "primary-fixed": "#cbe8ed", "on-tertiary-fixed-variant": "#523f64", "on-error-container": "#ffdad6", "outline-variant": "#3f4848", "surface-container-high": "#1a2d32", error: "#ffb4ab", background: "#03161a", "on-secondary": "#00363b", "error-container": "#93000a", surface: "#03161a", primary: "#b0cbd1", "surface-container-lowest": "#001115", "surface-bright": "#293c41", "on-secondary-fixed-variant": "#004f55", "secondary-fixed": "#95f1fc", "primary-container": "#7a959a", "on-tertiary-fixed": "#251336", "on-error": "#690005", "surface-tint": "#b0cbd1", "primary-fixed-dim": "#b0cbd1", "tertiary-container": "#9e88b2", "on-secondary-fixed": "#002023", "surface-container-low": "#0a1e23", "surface-variant": "#25383d", "on-primary-container": "#132d32", "surface-dim": "#03161a", "inverse-primary": "#496367", "tertiary-fixed": "#f0dbff", outline: "#899392"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {unit: "8px", "touch-target": "56px", "margin-desktop": "64px", "gutter-desktop": "24px", "margin-mobile": "20px", "gutter-mobile": "16px"}, fontFamily: {"title-lg": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], headline: ["Plus Jakarta Sans"], display: ["Plus Jakarta Sans"], body: ["Plus Jakarta Sans"], label: ["Plus Jakarta Sans"]}, fontSize: {"title-lg": ["22px", {lineHeight: "28px", fontWeight: "600"}], "body-lg": ["18px", {lineHeight: "28px", fontWeight: "400"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", fontWeight: "600"}], "headline-lg": ["32px", {lineHeight: "40px", fontWeight: "600"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600"}], "display-lg": ["40px", {lineHeight: "52px", letterSpacing: "-0.02em", fontWeight: "700"}], "body-md": ["16px", {lineHeight: "24px", fontWeight: "400"}]}}}};</script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background selection:bg-primary/30 min-h-screen pb-24">
+<!-- Top AppBar -->
+<nav class="sticky top-0 z-40 bg-surface/80 backdrop-blur-md flex justify-between items-center w-full px-margin-mobile h-touch-target">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-primary-container flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A professional circular logo for a luxury residential complex named Tolotec, featuring minimalist architectural lines in cyan and slate blue. The background is a deep charcoal, reflecting a high-end and secure atmosphere for corporate housing and long-term stays. The lighting is soft and ambient, emphasizing reliability and professional management." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaJRYAA7fk09K0g_PLrtNoPt9nkjyXjBDNb73ZLFOe8UfW33kv65tUsyuz5DfF5bSjaCfsEolRNFH7qn1AGpKlP1d_yV7iZUIr4jodV6ornTiQ-9Xh1gc0SBWYjviJyy6j7QYeAHT9lqr0__18Xb-hv5Uxgh3pVmjW1u27hHA0kqRTr0_S8T1zsBUuhstRr5qXnWJYDYWWUmFDxCWrfu6VRLHRAv26dJO3mEPrtFw4-I-IKIDjb_xwAVEqHxVj5Bh-Bk9yNifrSqM"/>
+</div>
+<span class="font-title-lg text-title-lg font-bold text-on-surface">Residente TOLOTEC</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-variant/10 transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="search">search</span>
+</button>
+<button class="w-touch-target h-touch-target flex items-center justify-center rounded-full hover:bg-surface-variant/10 transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="notifications">notifications</span>
+</button>
+</div>
+</nav>
+<!-- Header Section -->
+<header class="px-margin-mobile mt-6 mb-8">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-background">Directorio de Residentes</h1>
+<p class="text-on-surface-variant font-body-md mt-2">Gestiona el estado y la información de la comunidad Tolotec.</p>
+</header>
+<!-- Quick Stats Bento Grid -->
+<section class="px-margin-mobile grid grid-cols-2 gap-4 mb-8">
+<div class="bg-surface-container-high p-5 rounded-xl border border-outline-variant/30 flex flex-col justify-between h-32">
+<span class="text-on-surface-variant font-label-lg uppercase tracking-wider">Total Residentes</span>
+<span class="text-3xl font-bold text-secondary">248</span>
+</div>
+<div class="bg-surface-container-high p-5 rounded-xl border border-outline-variant/30 flex flex-col justify-between h-32">
+<span class="text-on-surface-variant font-label-lg uppercase tracking-wider">Por Cobrar</span>
+<span class="text-3xl font-bold text-error">12</span>
+</div>
+</section>
+<!-- Search & Filter Bar -->
+<div class="px-margin-mobile mb-6">
+<div class="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
+<button class="bg-secondary-container text-on-secondary-container px-6 py-2 rounded-full font-label-lg whitespace-nowrap">Todos</button>
+<button class="bg-surface-container text-on-surface-variant px-6 py-2 rounded-full font-label-lg border border-outline-variant/20 whitespace-nowrap">Al corriente</button>
+<button class="bg-surface-container text-on-surface-variant px-6 py-2 rounded-full font-label-lg border border-outline-variant/20 whitespace-nowrap">Con deuda</button>
+<button class="bg-surface-container text-on-surface-variant px-6 py-2 rounded-full font-label-lg border border-outline-variant/20 whitespace-nowrap">Torre A</button>
+<button class="bg-surface-container text-on-surface-variant px-6 py-2 rounded-full font-label-lg border border-outline-variant/20 whitespace-nowrap">Torre B</button>
+</div>
+</div>
+<!-- Directory List -->
+<main class="px-margin-mobile space-y-4">
+<!-- Resident Card 1 -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 active:scale-[0.98] transition-transform flex items-center gap-4">
+<div class="w-14 h-14 rounded-full overflow-hidden bg-surface-variant flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Close-up portrait of a professional Mexican resident in his 50s, smiling warmly with a trustworthy and calm expression. He is wearing a high-quality navy polo shirt. The lighting is professional studio quality with soft shadows, set against a blurred modern interior background with warm wood accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXDOxgURhmkLxkugvQYvmHv7sQsnPkzuJRpmrwinpmg3GAXYW46cbukQYhiCfaDdEcwq2pKJFZCYXxcfLklpMjYtYudU9t616QHeNgA2Ny9gfXbTZVg8ToxXGFlMYfl3pEQ5H0y7LkHh4WmW2F_LC7Nw74XDWsuYt-Wo8aKlziKgtAHKF25fPdncshGxpDOr1crf77oqfjSK8q7akt9lUtH270KxXABsEjEp-v-0Nz8VgXLx44D_OUMkvTahkARIIxPs1oLYnXfEM"/>
+</div>
+<div class="flex-grow min-w-0">
+<h3 class="text-on-surface font-title-lg truncate">Alejandro Villarreal</h3>
+<p class="text-on-surface-variant font-label-lg">Torre A • Depto 402</p>
+</div>
+<div class="flex-shrink-0">
+<span class="bg-secondary-container/20 text-secondary border border-secondary/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tight">Al corriente</span>
+</div>
+</div>
+<!-- Resident Card 2 -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 active:scale-[0.98] transition-transform flex items-center gap-4">
+<div class="w-14 h-14 rounded-full overflow-hidden bg-surface-variant flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Portrait of an elegant Mexican woman in her late 40s, dressed in business casual attire with a friendly and composed look. She is in a bright, modern lobby environment with glass and stone architectural elements. The color palette features deep teals and neutral tones to match a corporate modern aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtx1ClonHP_abVuLrJk4dsFmb_qIw82tU0PpS7VlRlAJmNRVsUMPSTIjF8Q-pB2l7Okf9oBI362dWcdW4yPqqy3ZltqML_fZ0--lcXwgvBygdgyYNmrHJXLcH-r6RUHtuUHLvmCWVq3vLN6uvLSX7die_qfTm8P_OoKaeVUyff0nZoH9pMVcHxvygQlbQ0G7GGMEhV_YMknPhhyuiKzr4bhuOJnRkg3a_gSxUZ8jfyI-CKZmkQAjMnXERNOdnWBTQhh0VB_MsN4zw"/>
+</div>
+<div class="flex-grow min-w-0">
+<h3 class="text-on-surface font-title-lg truncate">Gabriela Mondragón</h3>
+<p class="text-on-surface-variant font-label-lg">Torre B • Depto 105</p>
+</div>
+<div class="flex-shrink-0">
+<span class="bg-error-container/20 text-error border border-error/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tight">Debe $2,450</span>
+</div>
+</div>
+<!-- Resident Card 3 -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 active:scale-[0.98] transition-transform flex items-center gap-4">
+<div class="w-14 h-14 rounded-full overflow-hidden bg-surface-variant flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Close-up of a middle-aged Mexican professional with short hair and glasses, projecting an air of reliability and success. He is wearing a tailored grey blazer over a dark shirt. The setting is a sophisticated modern office or residential lounge with soft, focused lighting and a deep-sea blue color scheme." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpRv5CPDjK0DHBsFJT4RR0wl_KyvhIk9P0u-PdFu8qFHzE7jGDNNB0N5F3mtoSTAdPRNXHvFww3zyjznoa_czbV01RXPy_zW33JdW5yOGwBAVIqhlk0r4G_6kg68Aeu0PuX65DF15j0O56Br_4ChiefzzqsjWPrdoBFCfAhUOSO1DW3EvggNpNnCL5yCK1KZPCs0zG7MW2FNmYxfypZTId_erIt_giYDSM1onjgZsIy0duPgk9gmisi2yvf1lYeqkY29lYZ6JRkGs"/>
+</div>
+<div class="flex-grow min-w-0">
+<h3 class="text-on-surface font-title-lg truncate">Ricardo Sánchez</h3>
+<p class="text-on-surface-variant font-label-lg">Torre A • Depto 901</p>
+</div>
+<div class="flex-shrink-0">
+<span class="bg-secondary-container/20 text-secondary border border-secondary/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tight">Al corriente</span>
+</div>
+</div>
+<!-- Resident Card 4 -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 active:scale-[0.98] transition-transform flex items-center gap-4">
+<div class="w-14 h-14 rounded-full overflow-hidden bg-surface-variant flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="A portrait of a confident Mexican woman in her early 60s, with a sophisticated and welcoming smile. She has styled hair and wears delicate jewelry. The background is a serene, luxury high-rise apartment view at dusk, with cool blue and slate tones and soft interior lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB69y_z9sdqntFbu0pM_B-ogPcw-9IBUGwO_6d-kfPXXmd0FVTJIrwsSUwAcjuBQ3BXSHh6AOwR-Wvy8o_NGd2Mz6JHClKNyNPADyknodSSffAemFcyXEnb1UOv5DjvKjDFjIdNWau0uavwt4A47evJM3Tv1zOPnnD0jdATfUprEWd0ra0MWonMvlJ71jyFETBxH3eDAsXr1ElXDlmQr2ulV-P8gdBd4yYcEb-Qoqz0Q-1pcoIabKgHMSIHPUH9McomdiDbyC_EHhc"/>
+</div>
+<div class="flex-grow min-w-0">
+<h3 class="text-on-surface font-title-lg truncate">Elena De la Mora</h3>
+<p class="text-on-surface-variant font-label-lg">Torre C • Depto 203</p>
+</div>
+<div class="flex-shrink-0">
+<span class="bg-error-container/20 text-error border border-error/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tight">Debe $1,200</span>
+</div>
+</div>
+<!-- Resident Card 5 -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 active:scale-[0.98] transition-transform flex items-center gap-4">
+<div class="w-14 h-14 rounded-full overflow-hidden bg-surface-variant flex-shrink-0 text-on-surface-variant flex items-center justify-center font-bold text-xl">
+                MA
+            </div>
+<div class="flex-grow min-w-0">
+<h3 class="text-on-surface font-title-lg truncate">Mauricio Anzures</h3>
+<p class="text-on-surface-variant font-label-lg">Torre B • Depto 504</p>
+</div>
+<div class="flex-shrink-0">
+<span class="bg-secondary-container/20 text-secondary border border-secondary/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tight">Al corriente</span>
+</div>
+</div>
+</main>
+<!-- Floating Action Button -->
+<button class="fixed bottom-24 right-6 bg-secondary-container text-on-secondary-container px-6 py-4 rounded-3xl shadow-lg flex items-center gap-3 active:scale-95 transition-transform hover:shadow-secondary/20 z-50 group">
+<span class="material-symbols-outlined group-hover:rotate-90 transition-transform duration-300" data-icon="add">add</span>
+<span class="font-label-lg uppercase tracking-widest">Agregar residente</span>
+</button>
+<!-- Bottom Navigation -->
+<nav class="fixed bottom-0 w-full z-50 flex justify-around items-center px-4 py-2 bg-surface-container rounded-t-xl shadow-sm border-t border-outline-variant/10">
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:bg-surface-variant/10 rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-lg text-label-lg mt-1">Inicio</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-8 py-2 active:scale-95 transition-transform shadow-md" href="#">
+<span class="material-symbols-outlined" data-icon="settings_applications">settings_applications</span>
+<span class="font-label-lg text-label-lg mt-1">Administrar</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:bg-surface-variant/10 rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-lg text-label-lg mt-1">Perfil</span>
+</a>
+</nav>
+<script>
+        // Micro-interactions for list items
+        document.querySelectorAll('main > div').forEach(item => {
+            item.addEventListener('click', () => {
+                item.classList.add('bg-surface-variant/20');
+                setTimeout(() => item.classList.remove('bg-surface-variant/20'), 300);
+            });
+        });
+
+        // Filter chips interaction
+        const chips = document.querySelectorAll('.px-margin-mobile.mb-6 button');
+        chips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                chips.forEach(c => {
+                    c.classList.remove('bg-secondary-container', 'text-on-secondary-container');
+                    c.classList.add('bg-surface-container', 'text-on-surface-variant');
+                });
+                chip.classList.remove('bg-surface-container', 'text-on-surface-variant');
+                chip.classList.add('bg-secondary-container', 'text-on-secondary-container');
+            });
+        });
+    </script>
+</body></html>

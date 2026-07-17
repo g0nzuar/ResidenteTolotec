@@ -48,7 +48,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         _snack(result.message ?? 'No se pudo agregar');
       case AddMemberStatus.savedNoAccount:
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vecino agregado')),
+          const SnackBar(content: Text('Residente agregado')),
         );
         Navigator.of(context).pop();
       case AddMemberStatus.accountCreated:
@@ -75,11 +75,11 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     final state = ref.watch(addMemberViewModelProvider);
     final vm = ref.read(addMemberViewModelProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Agregar vecino')),
+      appBar: AppBar(title: const Text('Agregar residente')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const _Label('Nombre del vecino'),
+          const _Label('Nombre del residente'),
           TextField(controller: _name, decoration: const InputDecoration(hintText: 'Nombre completo')),
           const SizedBox(height: 16),
           const _Label('Dirección'),
@@ -97,7 +97,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                 title: const Text('Crear perfil de app'),
                 subtitle: const Text(
                   'Le crea acceso a la app para ver sus pagos, recibos y avisos, y recibir '
-                  'su ficha por correo y WhatsApp. Si el vecino no tiene teléfono y solo paga '
+                  'su ficha por correo y WhatsApp. Si el residente no tiene teléfono y solo paga '
                   'en efectivo, déjalo apagado (puedes darle cuenta después).',
                 ),
               ),
@@ -125,7 +125,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
             icon: state.submitting
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.person_add_alt_1),
-            label: Text(state.submitting ? 'Guardando...' : 'Guardar vecino'),
+            label: Text(state.submitting ? 'Guardando...' : 'Guardar residente'),
           ),
         ],
       ),
